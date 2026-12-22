@@ -9,85 +9,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <style>
-    :root{--bg:#08060d;--panel:#130d1b;--panel2:#1a1225;--line:#352442;--text:#f2edf7;--muted:#a99bb8;--violet:#b266f0;--violet2:#8b3fd1;--green:#83dfad;--yellow:#e2b76c;--red:#ff72a8;--radius:18px}
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;font-family:"Manrope",sans-serif;color:var(--text);background:var(--bg);line-height:1.62;overflow-x:hidden}
-    body:before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 500px at 12% -5%,rgba(139,63,209,.20),transparent 62%),radial-gradient(700px 500px at 92% 12%,rgba(178,102,240,.10),transparent 65%),#08060d}
-    body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-    a{color:var(--violet);text-decoration:none}
-    code,pre{font-family:"JetBrains Mono",monospace}
-    button,input,textarea{font:inherit}
-    #progress{position:fixed;top:0;left:0;width:0;height:3px;background:linear-gradient(90deg,var(--violet2),var(--violet),var(--red));z-index:300}
-    .container{max-width:1160px;margin:auto;padding-inline:24px}
-    header{position:sticky;top:0;z-index:100;height:68px;background:rgba(8,6,13,.82);border-bottom:1px solid rgba(53,36,66,.85);backdrop-filter:blur(16px)}
-    nav{height:100%;display:flex;align-items:center;justify-content:space-between}
-    .brand{display:flex;align-items:center;gap:10px;color:var(--text);font-family:"Unbounded",sans-serif;font-weight:800;font-size:16px}
-    .brandmark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#55297a,var(--violet));box-shadow:0 8px 28px rgba(178,102,240,.32)}
-    .brandmark svg{width:23px;height:23px}
-    .navlinks{display:flex;align-items:center;gap:4px;list-style:none;margin:0;padding:0}
-    .navlinks a{display:block;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:13px;font-weight:700}
-    .navlinks a:hover,.navlinks a.active{color:var(--text);background:rgba(178,102,240,.08)}
-    .burger{display:none;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;width:40px;height:40px}
-    section{padding:76px 0;scroll-margin-top:68px}
-    .hero{min-height:620px;padding-top:82px;position:relative}
-    .hero:before{content:"";position:absolute;left:50%;top:-68px;transform:translateX(-50%);width:100vw;height:620px;z-index:-1;background:linear-gradient(135deg,rgba(139,63,209,.12),transparent 40%),radial-gradient(500px 260px at 78% 30%,rgba(178,102,240,.12),transparent 70%);border-bottom:1px solid rgba(53,36,66,.35)}
-    .badge{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid rgba(178,102,240,.3);border-radius:999px;background:rgba(178,102,240,.07);color:#cda8ef;font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em}
-    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
-    h1,h2,h3{margin-top:0}
-    h1{max-width:900px;margin:24px 0 18px;font-family:"Unbounded",sans-serif;font-size:clamp(38px,6vw,68px);line-height:1.08;letter-spacing:-.055em}
-    .gradient{background:linear-gradient(90deg,#ff8caa,var(--violet) 55%,#8b55bd);background-clip:text;-webkit-background-clip:text;color:transparent}
-    .lead{max-width:760px;color:#c9bacf;font-size:18px;margin:0 0 28px}
-    .actions{display:flex;gap:10px;flex-wrap:wrap}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 18px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:800;cursor:pointer;transition:.18s}
-    .btn:hover{transform:translateY(-2px);border-color:rgba(178,102,240,.55)}
-    .btn.primary{border:0;background:linear-gradient(135deg,#772398,var(--violet));box-shadow:0 12px 34px rgba(178,102,240,.25)}
-    .term{margin-top:34px;max-width:820px;border:1px solid var(--line);border-radius:14px;background:rgba(8,6,11,.92);overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.45)}
-    .termbar{height:38px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid var(--line);background:#160d20}
-    .termbar i{width:9px;height:9px;border-radius:50%}.termbar i:nth-child(1){background:#ff6258}.termbar i:nth-child(2){background:#ffc155}.termbar i:nth-child(3){background:#45cb66}
-    .termbody{min-height:190px;padding:18px 20px;font:12px/1.75 "JetBrains Mono",monospace;color:#dbcfdf;white-space:pre-wrap}
-    .kicker{display:block;color:var(--violet);font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.16em;margin-bottom:8px}
-    .sectionhead{margin-bottom:26px}.sectionhead h2{font-family:"Unbounded",sans-serif;font-size:clamp(28px,4vw,42px);line-height:1.15;margin-bottom:10px}.sectionhead p{max-width:700px;color:var(--muted);margin:0}
-    .searchshell,.panel{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgba(19,13,27,.96),rgba(10,8,15,.96));overflow:hidden}
-    .searchtop{display:flex;gap:16px;padding:18px;border-bottom:1px solid var(--line)}
-    .dropzone{flex:1.15;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1.5px dashed rgba(178,102,240,.42);border-radius:12px;cursor:pointer;background:rgba(178,102,240,.025)}
-    .dropzone:hover,.dropzone.drag{border-color:var(--violet);background:rgba(178,102,240,.07)}
-    .dropzone input{display:none}.dropzone strong{font-size:14px}.dropzone span{color:var(--muted);font-size:12px}
-    .filelist{flex:1;max-height:120px;overflow:auto}.empty{height:120px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px}
-    .filechip{display:flex;gap:8px;align-items:center;margin-bottom:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font:11px "JetBrains Mono",monospace}.filechip .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filechip button{border:0;background:none;color:var(--red);cursor:pointer}
-    .controls{padding:18px}.searchrow{display:flex;gap:8px}.inputwrap{position:relative;flex:1}.inputwrap:before{content:"⌕";position:absolute;left:13px;top:11px;color:var(--muted)}#searchInput{width:100%;height:44px;padding:0 42px 0 38px;border:1px solid var(--line);border-radius:10px;outline:none;background:#09070d;color:var(--text);font-family:"JetBrains Mono",monospace}#searchInput:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(178,102,240,.1)}
-    .modes{display:flex}.mode{height:44px;min-width:48px;border:1px solid var(--line);border-left:0;background:#09070d;color:var(--muted);cursor:pointer;font-family:"JetBrains Mono",monospace}.mode:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}.mode:last-child{border-radius:0 10px 10px 0}.mode.active{color:var(--violet);background:rgba(178,102,240,.08)}
-    .patterns{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.patterns label{color:var(--muted);font-size:12px;font-weight:800;margin:7px 4px 0 0}.chip{padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--muted);font:600 11px "JetBrains Mono",monospace;cursor:pointer}.chip.active,.chip:hover{border-color:rgba(178,102,240,.6);color:var(--violet)}
-    .toggles{display:flex;gap:18px;margin-top:12px;color:var(--muted);font-size:12px}.toggles label{display:flex;align-items:center;gap:6px}.toggles input{accent-color:var(--violet)}
-    .results{max-height:530px;overflow:auto;border-top:1px solid var(--line)}.metabar{position:sticky;top:0;z-index:2;padding:10px 18px;border-bottom:1px solid var(--line);background:#100c17;color:var(--muted);font:11px "JetBrains Mono",monospace}.resultitem{padding:14px 18px;border-bottom:1px solid rgba(53,36,66,.5)}.resulthead{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}.filename{color:var(--violet);font:600 12px "JetBrains Mono",monospace}.location,.severity{padding:2px 7px;border-radius:5px;background:var(--panel2);color:var(--muted);font:10px "JetBrains Mono",monospace}.severity.high{color:var(--red)}.severity.medium{color:var(--yellow)}.severity.low{color:#ad85cc}.snippet{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#09070d;font:11px/1.6 "JetBrains Mono",monospace;word-break:break-word;white-space:pre-wrap}.snippet mark{background:rgba(178,102,240,.32);color:white;border-radius:3px}.noresults{padding:38px;text-align:center;color:var(--muted);font-size:13px}
-    .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}.stat{text-align:center;padding:14px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}.stat strong{display:block;color:var(--violet);font:600 20px "JetBrains Mono",monospace}.stat span{color:var(--muted);font-size:10px;text-transform:uppercase}
-    .privacy{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.privacy b{color:var(--text)}
-    .pipeline{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:18px}.step{min-width:0;padding:12px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:center;cursor:pointer}.step span{display:block;color:var(--violet);font:10px "JetBrains Mono",monospace}.step strong{display:block;font-size:12px;margin-top:4px}.step.active{border-color:rgba(178,102,240,.7);background:rgba(178,102,240,.08)}
-    .tabs{display:flex;overflow:auto;border-bottom:1px solid var(--line)}.tab{white-space:nowrap;padding:12px 16px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font-weight:700;cursor:pointer}.tab.active{color:var(--violet);border-bottom-color:var(--violet)}.tabbody{padding:22px}.pane{display:none}.pane.active{display:block}.pane h3{font-family:"Unbounded",sans-serif;font-size:17px}.pane p{color:var(--muted);max-width:700px}.pane ul{color:var(--muted)}
-    .code{position:relative;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:9px;background:#09070d;color:#dccfe4;overflow:auto;font:12px/1.7 "JetBrains Mono",monospace}.copy{position:absolute;right:8px;top:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--muted);font-size:10px;cursor:pointer}.copycode{padding-right:70px}
-    .demogrid{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px}.demoform{display:grid;gap:12px}.demoform label{display:grid;gap:5px;font-size:12px;font-weight:800}.demoform input{height:43px;border:1px solid var(--line);border-radius:9px;background:#09070d;color:var(--text);padding:0 12px;outline:none}.demoform input:focus{border-color:var(--violet)}.hint{color:var(--muted);font-size:10px;font-weight:400}.log{min-height:150px;max-height:310px;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:10px;background:#09070d;font:11px/1.7 "JetBrains Mono",monospace;white-space:pre-wrap}.finding{margin-top:8px;padding:12px;border-left:3px solid var(--muted);border-radius:8px;background:var(--panel2);font-size:12px}.finding.medium{border-color:var(--yellow)}.finding.low{border-color:var(--violet)}.finding.info{border-color:#777}.finding b{display:block}.finding .adv{color:var(--green);margin-top:5px}
-    .features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.feature{min-height:175px;padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);transition:.18s}.feature:hover{transform:translateY(-4px);border-color:rgba(178,102,240,.5)}.feature .icon{font-size:22px}.feature h3{margin:10px 0 6px;font-size:15px}.feature p{margin:0;color:var(--muted);font-size:12px}
-    table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}th,td{padding:14px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:11px;text-transform:uppercase}td{font-size:13px}tr:last-child td{border-bottom:0}
-    .ethics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.ethic{padding:18px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}.ethic h3{color:var(--green);font-size:14px}.ethic p{margin:0;color:var(--muted);font-size:12px}.warning{margin-top:14px;padding:18px;border:1px solid rgba(226,183,108,.3);border-radius:13px;background:rgba(226,183,108,.05)}.warning h3{color:var(--yellow);font-size:15px}.warning p{color:var(--muted);margin:0;font-size:13px}
-    footer{border-top:1px solid var(--line);padding:32px 24px;text-align:center;color:var(--muted);font-size:12px}#top{position:fixed;right:18px;bottom:18px;width:43px;height:43px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--violet);cursor:pointer;opacity:0;pointer-events:none;transition:.2s}#top.show{opacity:1;pointer-events:auto}
-    .reveal{opacity:0;transform:translateY(20px);transition:.6s}.reveal.in{opacity:1;transform:none}
-    @media(max-width:900px){.navlinks{display:none;position:absolute;left:0;right:0;top:68px;padding:10px 18px 14px;flex-direction:column;align-items:stretch;background:rgba(8,6,13,.98);border-bottom:1px solid var(--line)}.navlinks.open{display:flex}.navlinks a{padding:10px}.burger{display:block}.pipeline{grid-template-columns:repeat(4,1fr)}.features,.ethics{grid-template-columns:repeat(2,1fr)}.demogrid{grid-template-columns:1fr}}
-    @media(max-width:620px){.container{padding-inline:16px}header{height:62px}.navlinks{top:62px}.hero{padding-top:54px}.lead{font-size:15px}h1{font-size:38px}.actions .btn{width:100%}.searchtop{flex-direction:column}.filelist{max-height:150px}.searchrow{flex-direction:column}.modes{width:100%}.mode{flex:1}.toggles{flex-direction:column;gap:7px}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.pipeline{grid-template-columns:repeat(2,1fr)}.features,.ethics{grid-template-columns:1fr}.tabbody{padding:16px}.termbody{font-size:10px}section{padding:58px 0}}
-  </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b266f0">
+  <meta name="color-scheme" content="dark light">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="progress"></div>
   <header>
     <nav class="container">
       <a class="brand" href="#"><span class="brandmark"><svg viewBox="0 0 100 100" fill="none" stroke="white" stroke-width="9" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><path d="M35 94L39 7M38 28l48-5M17 56l55-5"/></svg></span>Faktasin</a>
-      <button class="burger" aria-label="Меню">☰</button>
       <ul class="navlinks">
         <li><a href="#files">Поиск по файлам</a></li><li><a href="#process">Процесс</a></li><li><a href="#demo">Демо</a></li><li><a href="#features">Возможности</a></li><li><a href="#run">Запуск</a></li><li><a href="#ethics">Этика</a></li>
       </ul>
+      <div class="navtools">
+        <button class="iconbtn" id="paletteBtn" title="Палитра команд (Ctrl+K)">⌘</button>
+        <button class="iconbtn" id="helpBtn" title="Справка (?)">?</button>
+        <button class="iconbtn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">☀️</button>
+        <button class="iconbtn burger" aria-label="Меню">☰</button>
+      </div>
     </nav>
   </header>
-
   <main>
     <section class="hero">
       <div class="container">
@@ -102,7 +44,6 @@
         <div class="term">
           <div class="termbar"><i></i><i></i><i></i></div>
           <div class="termbody" id="terminal"></div>
-        </div>
       </div>
     </section>
 
@@ -111,20 +52,20 @@
         <div class="sectionhead reveal"><span class="kicker">01 · Инструмент</span><h2>Поиск по <span class="gradient">файлам</span></h2><p>Загрузите txt, md, csv, json, html или log-файлы и ищите текстом, regex или готовыми OSINT-паттернами. Ничего не уходит на сервер.</p></div>
         <div class="searchshell reveal">
           <div class="searchtop">
-            <label class="dropzone" id="dropzone"><strong>📂 Перетащите файлы сюда или кликните</strong><span>до 5 МБ каждый · максимум 50 файлов</span><input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css"></label>
+            <label class="dropzone" id="dropzone"><strong>📂 Перетащите файлы сюда или кликните</strong><span>до 10 МБ каждый · максимум 200 файлов · Ctrl+V вставляет текст из буфера</span><input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css"></label>
             <div class="filelist" id="filelist"><div class="empty">Файлы не загружены — индекс пуст</div></div>
           </div>
           <div class="controls">
             <div class="searchrow">
-              <div class="inputwrap"><input id="searchInput" placeholder="Поиск по загруженным файлам…" autocomplete="off"></div>
+              <div class="inputwrap"><input id="searchInput" placeholder="Поиск по загруженным файлам… ( / — быстрый переход, Enter — в историю)" autocomplete="off"><button id="clearBtn" title="Очистить запрос" aria-label="Очистить запрос">✕</button></div>
               <div class="modes"><button class="mode active" data-mode="text">Aa</button><button class="mode" data-mode="regex">.*</button><button class="mode" data-mode="word">«»</button></div>
             </div>
-            <div class="patterns"><label>OSINT-паттерны:</label><button class="chip" data-pattern="email" data-sev="high">✉ Email</button><button class="chip" data-pattern="phone" data-sev="medium">📱 Телефоны</button><button class="chip" data-pattern="url" data-sev="low">🔗 Ссылки</button><button class="chip" data-pattern="ip" data-sev="high">🌐 IP</button><button class="chip" data-pattern="date" data-sev="info">📅 Даты</button><button class="chip" data-pattern="nick" data-sev="low">👤 Ники</button><button class="chip" data-pattern="crypto" data-sev="medium">₿ Крипто</button><button class="chip" data-pattern="card" data-sev="high">💳 Карты</button></div>
-            <div class="toggles"><label><input id="caseToggle" type="checkbox"> Учитывать регистр</label><label><input id="contextToggle" type="checkbox" checked> Контекст ±80 символов</label><label><input id="groupToggle" type="checkbox" checked> Группировать по файлам</label></div>
+            <div class="patterns"><label>OSINT-паттерны:</label><button class="chip" data-pattern="email" data-sev="high">✉ Email</button><button class="chip" data-pattern="phone" data-sev="medium">📱 Телефоны</button><button class="chip" data-pattern="url" data-sev="low">🔗 Ссылки</button><button class="chip" data-pattern="ip" data-sev="high">🌐 IP</button><button class="chip" data-pattern="date" data-sev="info">📅 Даты</button><button class="chip" data-pattern="nick" data-sev="low">👤 Ники</button><button class="chip" data-pattern="crypto" data-sev="medium">₿ Крипто</button><button class="chip" data-pattern="card" data-sev="high">💳 Карты</button><button class="chip" data-pattern="hexmac" data-sev="medium">🖧 MAC</button><button class="chip" data-pattern="iban" data-sev="high">🏦 IBAN</button></div>
+            <div class="toggles"><label><input id="caseToggle" type="checkbox"> Учитывать регистр</label><label><input id="contextToggle" type="checkbox" checked> Контекст ±80 символов</label><label><input id="groupToggle" type="checkbox" checked> Группировать по файлам</label><button class="btn small" id="clearAllBtn" style="margin-left:auto">🗑 Очистить индекс</button></div>
           </div>
           <div class="results" id="results"><div class="noresults">🔍 Загрузите файлы и введите запрос — или выберите паттерн выше.</div></div>
-          <div class="stats"><div class="stat"><strong id="statFiles">0</strong><span>Файлов</span></div><div class="stat"><strong id="statLines">0</strong><span>Строк</span></div><div class="stat"><strong id="statChars">0</strong><span>Символов</span></div><div class="stat"><strong id="statMatches">0</strong><span>Совпадений</span></div></div>
-          <div class="privacy"><span>🔒</span><span><b>Приватность:</b> FileReader читает файлы только в памяти вкладки. Закрытие вкладки очищает индекс.</span></div>
+          <div class="stats"><div class="stat"><strong id="statFiles">0</strong><span>Файлов · <b id="fileCount">0</b> / <span id="totalSize">0 B</span></span></div><div class="stat"><strong id="statLines">0</strong><span>Строк</span></div><div class="stat"><strong id="statChars">0</strong><span>Символов</span></div><div class="stat"><strong id="statMatches">0</strong><span>Совпадений</span></div></div>
+          <div class="privacy"><span>🔒</span><span><b>Приватность:</b> файлы читаются только в памяти вкладки и хранятся локально в IndexedDB (переживают перезагрузку). Удалить индекс — кнопкой «Очистить индекс».</span></div>
         </div>
       </div>
     </section>
@@ -160,6 +101,7 @@
             <label>Email<input id="demoEmail" type="email" placeholder="ivan@example.com"></label>
             <label>Имя<input id="demoName" value="Иван Петров" placeholder="Иван Петров"></label>
             <button class="btn primary" id="demoRun" type="submit">Запустить симуляцию</button>
+            <button class="btn small" id="demoStop" type="button" hidden>■ Остановить</button>
           </form>
           <div><div class="log" id="demoLog">Лог появится после запуска…</div><div id="findings"></div></div>
         </div></div>
@@ -206,62 +148,30 @@ export HIBP_API_KEY=...</span></div>
   <footer>Faktasin · Аудит цифрового следа с согласия владельца · Поиск по файлам 100% локально</footer>
   <button id="top" aria-label="Наверх">↑</button>
 
-  <script>
-    const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-    addEventListener('scroll',()=>{const h=document.documentElement,hp=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;$('#progress').style.width=hp+'%';$('#top').classList.toggle('show',h.scrollTop>600)},{passive:true});
-    $('#top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
-    $('.burger').onclick=()=>$('.navlinks').classList.toggle('open');
-    $$('.navlinks a').forEach(a=>a.onclick=()=>$('.navlinks').classList.remove('open'));
-    const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');observer.unobserve(e.target)}}),{threshold:.12});
-    $$('.reveal').forEach(el=>observer.observe(el));
-    $$('.copy').forEach(btn=>btn.onclick=()=>{navigator.clipboard?.writeText(btn.nextElementSibling.innerText);const old=btn.textContent;btn.textContent='✓';setTimeout(()=>btn.textContent=old,1200)});
+  <!-- палитра команд (Ctrl/Cmd+K) -->
+  <div id="paletteOverlay"></div>
+  <div class="palette" id="palette" role="dialog" aria-label="Палитра команд">
+    <input id="paletteInput" placeholder="Команда или раздел… (↑↓ выбрать, Enter выполнить)" autocomplete="off">
+    <ul id="paletteList"></ul>
+  </div>
 
-    function setTab(i){$$('.tab').forEach(t=>t.classList.toggle('active',+t.dataset.pane===i));$$('.pane').forEach(p=>p.classList.toggle('active',+p.dataset.pane===i));$$('.step').forEach(s=>s.classList.toggle('active',+s.dataset.step===i))}
-    $$('.tab').forEach(t=>t.onclick=()=>setTab(+t.dataset.pane));$$('.step').forEach(s=>s.onclick=()=>setTab(+s.dataset.step));window.setTab=setTab;
+  <!-- справка по горячим клавишам (?) -->
+  <div class="modal" id="helpModal" role="dialog" aria-label="Справка">
+    <div class="box">
+      <h3>Горячие клавиши</h3>
+      <table>
+        <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd></td><td>палитра команд</td></tr>
+        <tr><td><kbd>/</kbd></td><td>фокус на строке поиска по файлам</td></tr>
+        <tr><td><kbd>?</kbd></td><td>эта справка</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>закрыть палитру / справку</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>добавить текст из буфера в индекс (вне полей ввода)</td></tr>
+        <tr><td><kbd>Enter</kbd> в поиске</td><td>сохранить запрос в историю (до 10)</td></tr>
+      </table>
+      <p style="color:var(--muted);font-size:12px">Индекс файлов переживает перезагрузку страницы (IndexedDB). Тема и настройки режимов сохраняются локально. Ни один байт данных не отправляется на сервер.</p>
+      <button class="btn small" data-close>Закрыть</button>
+    </div>
+  </div>
 
-    (()=>{
-      const el=$('#terminal');
-      const lines=['python footprint_audit.py --authorized "Аудит собственного следа" --username ivan.petrov','[auth]  основание принято','[input] username=ivan.petrov','[calib] контрольные сайты исключены','[probe] найдено совпадений: 5','[score] баллов риска: 9 → оценка B','[report] report.html + report.json готовы ✓'];
-      let i=0,j=0;
-      function tick(){if(i>=lines.length){setTimeout(()=>{i=0;j=0;tick()},5000);return}j++;el.textContent=lines.slice(0,i).join('\n')+(i?'\\n':'')+lines[i].slice(0,j);if(j>=lines[i].length){i++;j=0;setTimeout(tick,350)}else setTimeout(tick,28)}
-      tick();
-    })();
-
-    (()=>{
-      const files=[];let mode='text',activePattern=null;
-      const patterns={
-        email:/[\w.+-]+@[\w-]+\.[\w.-]+/gi,phone:/(?:\+?7|8)[\s-(]?\d{3}[\s)-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/g,
-        url:/https?:\/\/[^\s"'<>()[\]]+/gi,ip:/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,date:/\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/g,
-        nick:/@[A-Za-z0-9_]{2,30}/g,crypto:/\b(?:bc1[a-z0-9]{20,60}|0x[a-fA-F0-9]{40}|[13][a-km-zA-HJ-NP-Z1-9]{25,34}|T[a-zA-Z0-9]{33})\b/g,
-        card:/\b(?:\d[ -]?){13,18}\d\b/g
-      };
-      const sevs={email:'high',phone:'medium',url:'low',ip:'high',date:'info',nick:'low',crypto:'medium',card:'high'};
-      const names={email:'Email',phone:'Телефоны',url:'Ссылки',ip:'IP',date:'Даты',nick:'Ники',crypto:'Крипто',card:'Карты'};
-      function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-      function size(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'}
-      function renderFiles(){if(!files.length){$('#filelist').innerHTML='<div class="empty">Файлы не загружены — индекс пуст</div>'}else{$('#filelist').innerHTML=files.map((f,i)=>`<div class="filechip"><span>📄</span><span class="name">${esc(f.name)}</span><span>${size(f.size)}</span><button data-i="${i}">×</button></div>`).join('');$$('.filechip button').forEach(b=>b.onclick=e=>{e.preventDefault();files.splice(+b.dataset.i,1);renderFiles();search()})}stats()}
-      function stats(){const chars=files.reduce((n,f)=>n+f.text.length,0),lines=files.reduce((n,f)=>n+f.text.split('\\n').length,0);$('#statFiles').textContent=files.length;$('#statLines').textContent=lines;$('#statChars').textContent=chars>1e6?(chars/1e6).toFixed(1)+'M':chars;$('#statMatches').textContent='0'}
-      function add(list){for(const f of list){if(files.length>=50)break;if(f.size>5*1024*1024)continue;if(files.some(x=>x.name===f.name&&x.size===f.size))continue;const r=new FileReader;r.onload=()=>{files.push({name:f.name,size:f.size,text:String(r.result)});renderFiles();search()};r.readAsText(f)}}
-      $('#fileInput').onchange=e=>{add(e.target.files);e.target.value=''};const dz=$('#dropzone');dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};dz.ondragleave=()=>dz.classList.remove('drag');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');add(e.dataTransfer.files)};
-      $$('.mode').forEach(b=>b.onclick=()=>{$$('.mode').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.mode;activePattern=null;$$('.chip').forEach(c=>c.classList.remove('active'));search()});
-      $$('.chip').forEach(b=>b.onclick=()=>{const was=b.classList.contains('active');$$('.chip').forEach(c=>c.classList.remove('active'));if(was){activePattern=null}else{b.classList.add('active');activePattern=b.dataset.pattern}search()});
-      function regex(){let src;if(activePattern){src=patterns[activePattern].source}else{const q=$('#searchInput').value;if(!q)return null;src=mode==='regex'?q:mode==='word'?'\\b'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b':q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}try{return new RegExp(src,'g'+($('#caseToggle').checked?'':'i'))}catch(e){return null}}
-      function search(){const rx=regex();if(!files.length){$('#results').innerHTML='<div class="noresults">🔍 Загрузите файлы и введите запрос.</div>';return}if(!rx){$('#results').innerHTML='<div class="noresults">Индекс готов. Введите запрос или выберите паттерн.</div>';return}let total=0,html='';for(const f of files){const matches=[...f.text.matchAll(rx)];if(!matches.length)continue;total+=matches.length;html+=`<div class="resultitem"><div class="resulthead"><span class="filename">📄 ${esc(f.name)}</span><span class="location">${matches.length} совпадений · ${size(f.size)}</span>${activePattern?`<span class="severity ${sevs[activePattern]}">${names[activePattern]}</span>`:''}</div>`;if($('#groupToggle').checked){const lines=f.text.split('\\n');let pos=0;for(let li=0;li<lines.length&&li<12;li++){const line=lines[li];const starts=[...line.matchAll(rx)].filter(Boolean);if(starts.length){let off=0,out='';for(const m of starts){const s=m.index,e=s+m[0].length;out+=esc(line.slice(off,s))+`<mark>${esc(line.slice(s,e))}</mark>`;off=e}html+=`<div class="snippet">L${li+1}  ${out}${esc(line.slice(off))}</div>`}}}else{for(const m of matches.slice(0,10)){const s=m.index,e=s+m[0].length,a=Math.max(0,s-80),b=Math.min(f.text.length,e+80);html+=`<div class="snippet">${esc(f.text.slice(a,s))}<mark>${esc(m[0])}</mark>${esc(f.text.slice(e,b))}</div>`}}html+='</div>'}$('#statMatches').textContent=total;$('#results').innerHTML=total?`<div class="metabar">Найдено <b>${total}</b> совпадений · без учёта регистра: ${$('#caseToggle').checked?'нет':'да'}</div>`+html:'<div class="noresults">🕳️ Совпадений не найдено.</div>'}
-      let timer;$('#searchInput').oninput=()=>{if(activePattern){activePattern=null;$$('.chip').forEach(c=>c.classList.remove('active'))}clearTimeout(timer);timer=setTimeout(search,160)};[$('#caseToggle'),$('#contextToggle'),$('#groupToggle')].forEach(x=>x.onchange=search);renderFiles();
-    })();
-
-    (()=>{
-      const sites=['GitHub','GitLab','Habr','Dev.to','Medium','Steam','Keybase','Reddit','Pinterest','Dribbble','Behance','SoundCloud','Last.fm','Chess.com','Lichess','Kaggle','CodePen','Replit'];
-      const tr={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-      const translit=s=>[...String(s).toLowerCase()].map(c=>tr[c]||c).join('').replace(/[^a-z0-9]/g,'');
-      const sleep=n=>new Promise(r=>setTimeout(r,n));const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(Math.imul(31,h)+s.charCodeAt(i))|0;return Math.abs(h)};
-      $('#demoForm').onsubmit=async e=>{e.preventDefault();const auth=$('#demoAuth').value.trim(),user=$('#demoUser').value.trim(),email=$('#demoEmail').value.trim(),name=$('#demoName').value.trim(),log=$('#demoLog'),find=$('#findings'),btn=$('#demoRun');if(auth.length<8)return;log.textContent='';find.innerHTML='';btn.disabled=true;const line=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};setTab(0);line('[auth] основание принято');await sleep(350);setTab(1);
-        const candidates=[];if(user)candidates.push(user);if(name){const p=name.trim().split(/[\s._-]+/).map(translit).filter(Boolean);if(p.length>1){[p[0]+p.at(-1),p[0]+'.'+p.at(-1),p[0][0]+p.at(-1)].forEach(v=>!candidates.includes(v)&&candidates.push(v))}}if(email&&!candidates.includes(email.split('@')[0]))candidates.push(email.split('@')[0]);
-        line('[input] кандидаты: '+candidates.join(', '));await sleep(400);setTab(2);const bad=sites.slice(0,1+(hash(auth)%3));const good=sites.filter(s=>!bad.includes(s));line('[calib] исключены: '+bad.join(', '));await sleep(500);setTab(3);const findings=[];
-        for(const c of candidates.slice(0,4)){await sleep(280);const h=hash(c+auth)%7,found=[...new Set(Array.from({length:h},(_,i)=>good[(h+i*3)%good.length]))];if(found.length){const sev=found.length>=5?'medium':'low';line('[probe] '+c+' найден на '+found.length+' сайтах');findings.push({sev,title:`Ник «${c}»: найден на ${found.length} сайтах`,detail:found.join(', '),adv:'Проверить принадлежность профиля вручную и ограничить публичность.'})}else{line('[probe] '+c+': совпадений нет');findings.push({sev:'info',title:`Ник «${c}»: совпадений нет`,detail:'',adv:''})}}
-        await sleep(350);setTab(4);if(email){line('[email] проверка email-модуля завершена');if(hash(email)%3===0)findings.push({sev:'medium',title:'Email мог появиться в утечках',detail:'Симуляция: ExampleBreach1, ExampleBreach2',adv:'Сменить пароль и включить 2FA.'})}await sleep(350);setTab(5);const weights={high:10,medium:4,low:1,info:0};const points=findings.reduce((n,f)=>n+(weights[f.sev]||0),0);const grade=points>20?'D':points>10?'C':points>3?'B':'A';line('[score] баллов риска: '+points+' → оценка '+grade);await sleep(300);setTab(6);line('[report] симуляция завершена');
-        find.innerHTML='<h3 style="margin-top:14px;font-size:15px">Находки · оценка '+grade+' ('+points+' баллов)</h3>'+findings.map(f=>`<div class="finding ${f.sev}"><b>${f.title}</b>${f.detail?'<div style="color:var(--muted);margin-top:4px">'+f.detail+'</div>':''}${f.adv?'<div class="adv">Что сделать: '+f.adv+'</div>':''}</div>`).join('');btn.disabled=false};
-    })();
-  </script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
