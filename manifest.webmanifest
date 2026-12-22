@@ -1,0 +1,27 @@
+{
+  "name": "Faktasin — аудит цифрового следа",
+  "short_name": "Faktasin",
+  "description": "Локальный поиск по файлам и симуляция аудита цифрового следа. Всё выполняется в браузере, данные не покидают устройство.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08060d",
+  "theme_color": "#b266f0",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23b266f0'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%23fff' stroke-width='14'/%3E%3Cpath d='M72 152l10-112M76 68l92-10M32 116l112-10' stroke='%23fff' stroke-width='12' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23b266f0'/%3E%3Ccircle cx='256' cy='256' r='154' fill='none' stroke='%23fff' stroke-width='37'/%3E%3Cpath d='M192 405l27-299M203 181l245-27M85 309l245-22' stroke='%23fff' stroke-width='32' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
