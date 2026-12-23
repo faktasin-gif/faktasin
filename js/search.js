@@ -5,8 +5,8 @@
 
 import { $, $$, store, toast } from './core.js';
 
-const MAX_FILES = 200;
-const MAX_SIZE = 10 * 1024 * 1024; // 10 МБ на файл
+const MAX_FILES = 80;
+const MAX_SIZE = 15 * 1024 * 1024; // 15 МБ на файл
 const SNIPPET_LIMIT = 200;         // максимум сниппетов на файл
 
 export const patterns = {
@@ -14,12 +14,15 @@ export const patterns = {
   phone: { rx: /(?:\+?7|8)[\s-(]?\d{3}[\s)-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/g, sev: 'medium', name: 'Телефоны' },
   url:   { rx: /https?:\/\/[^\s"'<>()[\]]+/gi, sev: 'low', name: 'Ссылки' },
   ip:    { rx: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, sev: 'high', name: 'IP' },
+  location: { rx: /(?:г\.?\s*|город\s*|адрес\s*|локация\s*|живу\s*|проживаю\s*|находится\s*)[А-Яа-яЁёA-Za-z-]{2,40}|\b(?:Москва|Москве|Санкт-Петербург|Новосибирск|Екатеринбург|Казань|Нижний Новгород|Краснодар|Сочи|Минск|Алматы|Киев)\b/gi, sev: 'medium', name: 'Локация' },
+  identity: { rx: /(?:ФИО\s*[:—-]?\s*)?[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+)?|\b(?:меня зовут|мое имя|я —|директор|менеджер|инженер|врач|учитель|студент|CEO|CTO|founder)\b/gi, sev: 'medium', name: 'Кто это' },
   date:  { rx: /\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/g, sev: 'info', name: 'Даты' },
   nick:  { rx: /@[A-Za-z0-9_]{2,30}/g, sev: 'low', name: 'Ники' },
   crypto:{ rx: /\b(?:bc1[a-z0-9]{20,60}|0x[a-fA-F0-9]{40}|[13][a-km-zA-HJ-NP-Z1-9]{25,34}|T[a-zA-Z0-9]{33})\b/g, sev: 'medium', name: 'Крипто' },
   card:  { rx: /\b(?:\d[ -]?){13,18}\d\b/g, sev: 'high', name: 'Карты' },
   hexmac:{ rx: /\b(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}\b/g, sev: 'medium', name: 'MAC' },
   iban:  { rx: /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g, sev: 'high', name: 'IBAN' },
+  passport: { rx: /(?:паспорт|серия и номер|ИНН|СНИЛС)\s*[:№#]?\s*[A-Za-zА-Яа-яЁё0-9 \-]{6,24}/gi, sev: 'high', name: 'Паспорт / ИНН' },
 };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -104,6 +107,19 @@ function add(list) {
     if (files.length >= MAX_FILES) { toast(`Лимит ${MAX_FILES} файлов`, 'warn'); break; }
     if (f.size > MAX_SIZE) { rejected++; continue; }
     if (files.some(x => x.name === f.name && x.size === f.size)) continue;
+    if (/\.zip$/i.test(f.name) && globalThis.JSZip) {
+      globalThis.JSZip.loadAsync(f).then(zip => {
+        let loaded = 0;
+        Promise.all(Object.entries(zip.files).slice(0, 100).map(async ([path, entry]) => {
+          if (entry.dir || !/\.(txt|md|csv|tsv|json|html?|log|xml|ya?ml|ini|cfg|conf|py|js|ts|css|sql|env)$/i.test(path)) return;
+          const text = await entry.async('string');
+          if (files.length >= MAX_FILES) return;
+          addText(`${f.name} → ${path}`, text);
+          loaded++;
+        })).then(() => { if (loaded) toast(`Из архива добавлено файлов: ${loaded}`, 'ok'); });
+      }).catch(() => toast(`Не удалось открыть «${f.name}»`, 'err'));
+      continue;
+    }
     const r = new FileReader();
     r.onload = () => {
       files.push({ id: nextId++, name: f.name, size: f.size, text: String(r.result) });
@@ -207,6 +223,52 @@ function search() {
 }
 
 let lastTotal = 0;
+let lastScan = null;
+
+function scanAll() {
+  if (!files.length) return toast('Сначала загрузите файлы', 'warn');
+  const weights = { high: 10, medium: 4, low: 1, info: 0 };
+  const sevNames = { high: 'Высокий', medium: 'Средний', low: 'Низкий', info: 'Инфо' };
+  let grand = 0, totalScore = 0;
+  const rows = [];
+  for (const [key, p] of Object.entries(patterns)) {
+    let count = 0, fileCount = 0;
+    for (const f of files) {
+      const rx = new RegExp(p.rx.source, p.rx.flags);
+      const hits = [...f.text.matchAll(rx)];
+      if (hits.length) fileCount++;
+      count += hits.length;
+    }
+    grand += count;
+    totalScore += count * (weights[p.sev] || 0);
+    rows.push({ key, name: p.name, severity: p.sev, count, files: fileCount });
+  }
+  const grade = totalScore > 200 ? 'D' : totalScore > 80 ? 'C' : totalScore > 20 ? 'B' : 'A';
+  lastScan = { at: new Date().toISOString(), grade, totalScore, grand, results: rows };
+  const cards = rows.filter(r => r.count).sort((a, b) => b.count - a.count).map(r =>
+    `<div class="feature" style="min-height:auto"><span class="severity ${r.severity}">${sevNames[r.severity]}</span><h3 style="margin:10px 0 4px">${r.count}</h3><p>${esc(r.name)} · ${r.files} файл(ов)</p></div>`
+  ).join('');
+  $('#results').innerHTML = `<div class="metabar"><span>Полное сканирование: <b>${grand}</b> совпадений · индекс риска <b>${totalScore}</b> → оценка <b>${grade}</b></span></div>
+    <div class="features" style="padding:14px">${cards || '<div class="noresults" style="grid-column:1/-1">Совпадений не найдено</div>'}</div>`;
+  $('#statMatches').textContent = grand;
+  toast(`Сканирование завершено · оценка ${grade}`, 'ok');
+}
+
+function exportJson() {
+  if (!lastScan && !lastTotal) return toast('Нечего экспортировать — сначала выполните поиск или сканирование', 'warn');
+  const data = {
+    tool: 'Faktasin v2',
+    exportedAt: new Date().toISOString(),
+    files: files.map(f => ({ name: f.name, size: f.size, lines: f.text.split('\n').length })),
+    scan: lastScan,
+  };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'faktasin-report.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('JSON-отчёт скачан', 'ok');
+}
 
 /* ---------- экспорт CSV ---------- */
 function exportCsv() {
@@ -315,6 +377,9 @@ export async function initSearch() {
   };
   $('#clearBtn').onclick = () => { input.value = ''; search(); input.focus(); };
   $('#clearAllBtn').onclick = clearAll;
+  $('#scanAllBtn').onclick = scanAll;
+  $('#exportJsonBtn').onclick = exportJson;
+  $('#exportCsvBtn').onclick = exportCsv;
 
   ['caseToggle', 'contextToggle', 'groupToggle'].forEach(id => $('#' + id).onchange = search);
   search();

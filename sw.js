@@ -1,7 +1,7 @@
 /* Faktasin · sw.js — offline-first service worker (кэш статичных ресурсов) */
 'use strict';
 
-const CACHE = 'faktasin-v1';
+const CACHE = 'faktasin-v2';
 const ASSETS = [
   './',
   './index.html',

@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#08060d",
-  "theme_color": "#b266f0",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
   "icons": [
     {
       "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23b266f0'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%23fff' stroke-width='14'/%3E%3Cpath d='M72 152l10-112M76 68l92-10M32 116l112-10' stroke='%23fff' stroke-width='12' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",

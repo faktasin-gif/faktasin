@@ -10,17 +10,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#b266f0">
-  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="color-scheme" content="dark">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="progress"></div>
   <header>
     <nav class="container">
-      <a class="brand" href="#"><span class="brandmark"><svg viewBox="0 0 100 100" fill="none" stroke="white" stroke-width="9" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><path d="M35 94L39 7M38 28l48-5M17 56l55-5"/></svg></span>Faktasin</a>
+      <a class="brand" href="#"><span class="brandmark"><svg viewBox="0 0 100 100" fill="none" stroke="#0a0a0b" stroke-width="9" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><path d="M35 94L39 7M38 28l48-5M17 56l55-5"/></svg></span>Faktasin</a>
       <ul class="navlinks">
-        <li><a href="#files">Поиск по файлам</a></li><li><a href="#process">Процесс</a></li><li><a href="#demo">Демо</a></li><li><a href="#features">Возможности</a></li><li><a href="#run">Запуск</a></li><li><a href="#ethics">Этика</a></li>
+        <li><a href="#about">О проекте</a></li><li><a href="#files">Поиск по файлам</a></li><li><a href="#process">Процесс</a></li><li><a href="#demo">Демо</a></li><li><a href="#features">Возможности</a></li><li><a href="#run">Запуск</a></li><li><a href="#ethics">Этика</a></li>
       </ul>
       <div class="navtools">
         <button class="iconbtn" id="paletteBtn" title="Палитра команд (Ctrl+K)">⌘</button>
@@ -31,6 +31,24 @@
     </nav>
   </header>
   <main>
+    <section id="about">
+      <div class="container">
+        <div class="sectionhead reveal"><span class="kicker">00 · Отчёт</span><h2>О проекте <span class="gradient">Faktasin</span></h2><p>Страница и инструмент для этичного аудита цифрового следа и локального анализа собственных файлов.</p></div>
+        <div class="report">
+          <div class="reportmeta"><span>Цифровой след</span><span>Локальный поиск</span><span>Open Source · Python 3.8+</span><span>Только с согласия</span></div>
+          <h3>Что такое Faktasin</h3>
+          <p><strong>Faktasin</strong> помогает понять, что о человеке или организации видно из открытых источников, и что стоит исправить. Параллельно браузерный поиск анализирует загруженные файлы без отправки данных на сервер.</p>
+          <div class="reportgrid">
+            <article><h4>Веб-часть</h4><p>Поиск по файлам, демо процесса, описание модулей и этики.</p></article>
+            <article><h4>CLI-часть</h4><p>Username, email, domain, оценка A–D и отчёт HTML/JSON.</p></article>
+            <article><h4>Приватность</h4><p>Индекс остаётся в памяти вкладки и локальном IndexedDB.</p></article>
+          </div>
+          <h3>Кому полезно</h3>
+          <ul><li><strong>Личный аудит</strong> — выявить публичные аккаунты и лишние данные.</li><li><strong>Команды безопасности</strong> — быстрый каркас проверок username, email и domain.</li><li><strong>Работа с выгрузками</strong> — поиск PII и чувствительных строк без передачи файлов.</li><li><strong>Обучение</strong> — прозрачный разбор этапов OSINT-аудита.</li></ul>
+          <div class="reportcallout"><strong>Важная граница:</strong> совпадение ника или найденный адрес не доказывают принадлежность человеку. Результаты требуют ручной проверки.</div>
+        </div>
+      </div>
+    </section>
     <section class="hero">
       <div class="container">
         <span class="badge"><i class="dot"></i>Open Source · Python 3.8+ · 100% локально</span>
@@ -53,7 +71,7 @@
         <div class="sectionhead reveal"><span class="kicker">01 · Инструмент</span><h2>Поиск по <span class="gradient">файлам</span></h2><p>Загрузите txt, md, csv, json, html или log-файлы и ищите текстом, regex или готовыми OSINT-паттернами. Ничего не уходит на сервер.</p></div>
         <div class="searchshell reveal">
           <div class="searchtop">
-            <label class="dropzone" id="dropzone"><strong>📂 Перетащите файлы сюда или кликните</strong><span>до 10 МБ каждый · максимум 200 файлов · Ctrl+V вставляет текст из буфера</span><input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css"></label>
+            <label class="dropzone" id="dropzone"><strong>📂 Перетащите файлы сюда или кликните</strong><span>до 15 МБ каждый · ZIP · максимум 80 файлов · Ctrl+V вставляет текст из буфера</span><input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css,.zip,.gz,.tsv,.sql,.env"></label>
             <div class="filelist" id="filelist"><div class="empty">Файлы не загружены — индекс пуст</div></div>
           </div>
           <div class="controls">
@@ -61,8 +79,13 @@
               <div class="inputwrap"><input id="searchInput" placeholder="Поиск по загруженным файлам… ( / — быстрый переход, Enter — в историю)" autocomplete="off"><button id="clearBtn" title="Очистить запрос" aria-label="Очистить запрос">✕</button></div>
               <div class="modes"><button class="mode active" data-mode="text">Aa</button><button class="mode" data-mode="regex">.*</button><button class="mode" data-mode="word">«»</button></div>
             </div>
-            <div class="patterns"><label>OSINT-паттерны:</label><button class="chip" data-pattern="email" data-sev="high">✉ Email</button><button class="chip" data-pattern="phone" data-sev="medium">📱 Телефоны</button><button class="chip" data-pattern="url" data-sev="low">🔗 Ссылки</button><button class="chip" data-pattern="ip" data-sev="high">🌐 IP</button><button class="chip" data-pattern="date" data-sev="info">📅 Даты</button><button class="chip" data-pattern="nick" data-sev="low">👤 Ники</button><button class="chip" data-pattern="crypto" data-sev="medium">₿ Крипто</button><button class="chip" data-pattern="card" data-sev="high">💳 Карты</button><button class="chip" data-pattern="hexmac" data-sev="medium">🖧 MAC</button><button class="chip" data-pattern="iban" data-sev="high">🏦 IBAN</button></div>
+            <div class="patterns"><label>OSINT-паттерны:</label><button class="chip" data-pattern="email" data-sev="high">Email</button><button class="chip" data-pattern="phone" data-sev="medium">Телефоны</button><button class="chip" data-pattern="url" data-sev="low">Ссылки</button><button class="chip" data-pattern="ip" data-sev="high">IP</button><button class="chip" data-pattern="location" data-sev="medium">Локация</button><button class="chip" data-pattern="identity" data-sev="medium">Кто это</button><button class="chip" data-pattern="date" data-sev="info">Даты</button><button class="chip" data-pattern="nick" data-sev="low">@ники</button><button class="chip" data-pattern="crypto" data-sev="medium">Крипто</button><button class="chip" data-pattern="card" data-sev="high">Карты</button><button class="chip" data-pattern="passport" data-sev="high">Паспорт / ИНН</button></div>
             <div class="toggles"><label><input id="caseToggle" type="checkbox"> Учитывать регистр</label><label><input id="contextToggle" type="checkbox" checked> Контекст ±80 символов</label><label><input id="groupToggle" type="checkbox" checked> Группировать по файлам</label><button class="btn small" id="clearAllBtn" style="margin-left:auto">🗑 Очистить индекс</button></div>
+          </div>
+          <div class="searchtoolbar">
+            <button class="btn small primary" id="scanAllBtn">⚡ Сканировать все критерии</button>
+            <button class="btn small" id="exportJsonBtn">⬇ Экспорт JSON</button>
+            <button class="btn small" id="exportCsvBtn">⬇ Экспорт CSV</button>
           </div>
           <div class="results" id="results"><div class="noresults">🔍 Загрузите файлы и введите запрос — или выберите паттерн выше.</div></div>
           <div class="stats"><div class="stat"><strong id="statFiles">0</strong><span>Файлов · <b id="fileCount">0</b> / <span id="totalSize">0 B</span></span></div><div class="stat"><strong id="statLines">0</strong><span>Строк</span></div><div class="stat"><strong id="statChars">0</strong><span>Символов</span></div><div class="stat"><strong id="statMatches">0</strong><span>Совпадений</span></div></div>
@@ -146,7 +169,7 @@ export HIBP_API_KEY=...</span></div>
     </section>
   </main>
 
-  <footer>Faktasin · Аудит цифрового следа с согласия владельца · Поиск по файлам 100% локально</footer>
+  <footer>Faktasin · Аудит цифрового следа с согласия владельца · Поиск по файлам 100% локально · v2.0</footer>
   <button id="top" aria-label="Наверх">↑</button>
 
   <!-- палитра команд (Ctrl/Cmd+K) -->
@@ -173,6 +196,7 @@ export HIBP_API_KEY=...</span></div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

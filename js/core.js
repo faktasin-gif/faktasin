@@ -37,14 +37,13 @@ export function initTheme() {
   const btn = $('#themeToggle');
   const apply = theme => {
     document.documentElement.dataset.theme = theme;
-    if (btn) btn.textContent = theme === 'light' ? '🌙' : '☀️';
+    if (btn) btn.textContent = theme === 'violet' ? '◑' : '◐';
     store.set('theme', theme);
   };
   const saved = store.get('theme', null);
-  const prefersLight = matchMedia('(prefers-color-scheme: light)').matches;
-  apply(saved || (prefersLight ? 'light' : 'dark'));
+  apply(saved === 'violet' ? 'violet' : 'dark');
   btn && (btn.onclick = () => {
-    apply(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+    apply(document.documentElement.dataset.theme === 'violet' ? 'dark' : 'violet');
   });
 }
 
