@@ -1,202 +1,2046 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Аудит цифрового следа с согласия владельца и локальный поиск по файлам в браузере.">
-  <title>Faktasin — Аудит цифрового следа</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b266f0'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#0a0a0b">
-  <meta name="color-scheme" content="dark">
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Faktasin — Аудит цифрового следа</title>
+<meta name="claude:search" content="Faktasin is a Russian-language digital footprint audit page. Visitors search their own files by text, regex or ready-made patterns, and run a simulated audit demo. Black and purple design.">
+<meta name="description" content="Аудит цифрового следа с согласия владельца + локальный поиск по файлам: email, IP, локация, личность, regex и фильтр важности. Всё в браузере, файлы никуда не отправляются." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0b;
+  --bg-2:#101012;
+  --panel:rgba(255,255,255,.045);
+  --panel-2:rgba(255,255,255,.075);
+  --border:rgba(255,255,255,.13);
+  --border-soft:rgba(255,255,255,.08);
+  --text:#f4f4f5;
+  --muted:#9c9ca4;
+  --accent:#ffffff;
+  --radius:26px;
+  --radius-s:14px;
+  --font-display:"Manrope",system-ui,sans-serif;
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --mx:50vw;
+  --my:20vh;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.65;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-3;
+  background:
+    radial-gradient(900px 520px at 8% -4%, rgba(255,255,255,.06), transparent 62%),
+    radial-gradient(820px 520px at 94% 6%, rgba(255,255,255,.045), transparent 62%),
+    radial-gradient(760px 640px at 50% 114%, rgba(255,255,255,.04), transparent 62%),
+    var(--bg);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+#spotlight{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(640px circle at var(--mx) var(--my), rgba(255,255,255,.055), transparent 62%);
+  transition:background .12s linear;
+}
+#gridCanvas{position:fixed;inset:0;z-index:-2;opacity:.5;pointer-events:none}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:var(--mono);font-size:.9em}
+::selection{background:rgba(255,255,255,.28)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg-2)}
+::-webkit-scrollbar-thumb{background:#2c2c31;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#48484f}
+
+/* ===== scroll progress ===== */
+#progressBar{position:fixed;top:0;left:0;height:3px;width:0;z-index:200;
+  background:linear-gradient(90deg,rgba(255,255,255,.15),#fff,rgba(255,255,255,.55));
+  box-shadow:0 0 14px rgba(255,255,255,.55)}
+
+/* ===== header ===== */
+header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,10,11,.62);
+  backdrop-filter:blur(18px) saturate(1.1);
+  -webkit-backdrop-filter:blur(18px) saturate(1.1);
+  border-bottom:1px solid var(--border-soft);
+}
+.nav{
+  max-width:1160px;margin:0 auto;padding:.8rem 1.4rem;
+  display:flex;align-items:center;gap:1rem;
+}
+.nav .logo{margin-right:auto}
+.nav-links{margin-left:auto}
+.logo{display:flex;align-items:center;gap:.65rem;font-family:var(--font-display);font-weight:800;font-size:1.02rem;letter-spacing:.01em;color:var(--text);text-decoration:none}
+.logo:hover{text-decoration:none}
+.logo-mark{
+  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#ffffff,#b9b9c0);
+  box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6);
+  transition:transform .3s cubic-bezier(.2,.7,.3,1.4);
+}
+.logo:hover .logo-mark{transform:rotate(-8deg) scale(1.08)}
+.nav-links{display:flex;gap:.35rem;list-style:none;font-size:.86rem;font-weight:600;align-items:center}
+.nav-links a{color:var(--muted);transition:color .2s,background .2s;text-decoration:none;padding:.45rem .85rem;border-radius:999px;border:1px solid transparent}
+.nav-links a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.nav-links a.active{color:var(--text);background:rgba(255,255,255,.1);border-color:var(--border-soft)}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:.4rem;box-shadow:0 0 8px #fff;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+#burger{display:none;background:none;border:1px solid var(--border);border-radius:12px;color:var(--text);width:40px;height:40px;font-size:1.1rem;cursor:pointer}
+@media(max-width:820px){
+  #burger{display:grid;place-items:center}
+  .nav-links{
+    display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;
+    background:rgba(10,10,11,.97);border-bottom:1px solid var(--border);padding:.8rem 1rem 1rem;gap:.2rem;
+  }
+  .nav-links.open{display:flex}
+}
+
+/* ===== hero ===== */
+.hero{
+  max-width:1160px;margin:0 auto;padding:5rem 1.4rem 3.4rem;position:relative;isolation:isolate;
+}
+.hero-visual{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:visible}
+.blob{position:absolute;border-radius:50%;filter:blur(56px);will-change:transform}
+.blob.b1{width:540px;height:540px;left:-140px;top:-160px;
+  background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.15), rgba(255,255,255,0) 62%);
+  animation:drift1 17s ease-in-out infinite alternate}
+.blob.b2{width:660px;height:660px;right:-190px;top:-60px;
+  background:radial-gradient(circle at 60% 40%, rgba(255,255,255,.10), rgba(255,255,255,0) 62%);
+  animation:drift2 21s ease-in-out infinite alternate}
+.blob.b3{width:720px;height:720px;left:26%;bottom:-280px;
+  background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.075), rgba(255,255,255,0) 62%);
+  animation:drift3 26s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(46px,-34px) scale(1.07)}}
+@keyframes drift2{from{transform:translate(0,0) scale(1.05)}to{transform:translate(-52px,28px) scale(.96)}}
+@keyframes drift3{from{transform:translate(0,0) scale(1)}to{transform:translate(30px,-42px) scale(1.09)}}
+.hero-ring{
+  position:absolute;width:600px;height:600px;right:-170px;top:-110px;border-radius:50%;
+  background:conic-gradient(from 0deg, transparent 0 42%, rgba(255,255,255,.13) 50%, transparent 58% 100%);
+  filter:blur(30px);opacity:.75;animation:spin 28s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:.5rem;font-size:.72rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.12em;color:var(--text);
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  padding:.5rem 1.05rem;border-radius:999px;margin-bottom:1.5rem;
+  backdrop-filter:blur(8px);font-family:var(--mono);
+  transition:border-color .25s, background .25s;
+}
+.hero-badge:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
+.hero h1{
+  font-family:var(--font-display);
+  font-size:clamp(1.9rem,4.6vw,3.3rem);font-weight:800;letter-spacing:-.02em;line-height:1.16;
+  max-width:24ch;margin-bottom:1.1rem;
+}
+.hero h1 .grad{
+  background:linear-gradient(92deg,#ffffff 20%,#8e8e96 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .lead{font-size:1.08rem;color:var(--muted);max-width:60ch;margin-bottom:1.8rem}
+.hero-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:2.2rem}
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;padding:.82rem 1.5rem;border-radius:999px;
+  font-weight:700;font-size:.94rem;border:1px solid transparent;cursor:pointer;
+  transition:transform .2s cubic-bezier(.2,.7,.3,1.3),box-shadow .25s,background .25s,color .25s,border-color .25s;
+  text-decoration:none;font-family:var(--sans);
+}
+.btn:hover{transform:translateY(-2px);text-decoration:none}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-primary{
+  background:linear-gradient(160deg,#ffffff,#d4d4da);
+  color:#0a0a0b;
+  box-shadow:0 10px 28px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.25) inset;
+}
+.btn-primary:hover{box-shadow:0 14px 38px rgba(0,0,0,.6), 0 0 24px rgba(255,255,255,.18);color:#0a0a0b}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--text);border-color:var(--border)}
+.btn-ghost:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28);color:var(--text)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* marquee */
+.marquee{
+  overflow:hidden;border-block:1px solid var(--border-soft);padding:.9rem 0;margin-bottom:2.2rem;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+}
+.marquee-track{
+  display:flex;gap:2.8rem;width:max-content;white-space:nowrap;
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
+  animation:mq 30s linear infinite;
+}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee-track span:nth-child(even){color:rgba(255,255,255,.25)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+.term{
+  background:rgba(14,14,16,.72);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-radius:20px;
+  overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.55);
+  max-width:820px;position:relative;
+}
+.term::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 3px)}
+.term-bar{display:flex;align-items:center;gap:.5rem;padding:.7rem 1rem;background:rgba(255,255,255,.04);border-bottom:1px solid var(--border-soft)}
+.term-dot{width:11px;height:11px;border-radius:50%}
+.term-dot.r{background:#3a3a40}.term-dot.y{background:#5a5a62}.term-dot.g{background:#82828c}
+.term-title{margin-left:.6rem;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.term-body{padding:1.2rem 1.3rem;font-family:var(--mono);font-size:.82rem;line-height:1.7;color:#d7d7db;overflow-x:auto;min-height:196px;white-space:pre-wrap}
+.term-body .cmd{color:#ffffff;font-weight:600}.term-body .flag{color:#a9a9b1}.term-body .str{color:#cfcfd6}
+.term-body .cmt{color:#66666e}.term-body .ok{color:#f0f0f2}.term-body .warn{color:#c6c6cd}.term-body .err{color:#d98c8c}.term-body .info{color:#e2e2e6}
+.cursor{display:inline-block;width:8px;height:15px;background:#fff;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ===== sections ===== */
+section{max-width:1160px;margin:0 auto;padding:3.2rem 1.4rem}
+.section-header{margin-bottom:2rem}
+.section-header .kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.6);display:block;margin-bottom:.5rem}
+.section-header h2{font-family:var(--font-display);font-size:clamp(1.35rem,3vw,1.9rem);font-weight:800;letter-spacing:-.02em;margin-bottom:.5rem}
+.section-header h2 .grad{background:linear-gradient(92deg,#ffffff 25%,#8e8e96);-webkit-background-clip:text;background-clip:text;color:transparent}
+.section-header p{color:var(--muted);font-size:.98rem;max-width:64ch}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .8s cubic-bezier(.2,.7,.3,1),transform .8s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ===== pipeline ===== */
+.pipeline{display:flex;flex-wrap:wrap;gap:.5rem;align-items:stretch;margin-bottom:1.8rem}
+.pipe-step{
+  flex:1 1 110px;min-width:100px;
+  background:var(--panel);border:1px solid var(--border-soft);border-radius:16px;
+  padding:.95rem .6rem;text-align:center;cursor:pointer;
+  transition:border-color .25s,background .25s,transform .25s,box-shadow .25s;
+  backdrop-filter:blur(6px);
+}
+.pipe-step:hover{border-color:rgba(255,255,255,.3);transform:translateY(-3px);background:var(--panel-2)}
+.pipe-step.active{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.09);box-shadow:0 0 26px rgba(255,255,255,.07)}
+.pipe-step.done{border-color:rgba(255,255,255,.3)}
+.pipe-step.done .n{color:#fff}
+.pipe-step .n{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:.2rem;transition:color .25s}
+.pipe-step .t{font-size:.82rem;font-weight:700}
+.pipe-arrow{display:flex;align-items:center;color:var(--muted);flex:0 0 auto;opacity:.6}
+@media(max-width:820px){.pipe-arrow{display:none}}
+
+.process-panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;backdrop-filter:blur(14px);
+  box-shadow:0 26px 64px rgba(0,0,0,.45);
+}
+.process-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border-soft);background:rgba(255,255,255,.03)}
+.process-tab{padding:.85rem 1.05rem;font-size:.85rem;font-weight:600;color:var(--muted);background:transparent;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:.2s;font-family:var(--sans)}
+.process-tab:hover{color:var(--text)}
+.process-tab.active{color:var(--text);border-bottom-color:#fff}
+.process-body{padding:1.7rem}
+.process-pane{display:none}
+.process-pane.active{display:block;animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.process-pane h3{font-family:var(--font-display);font-weight:800;font-size:1.04rem;margin-bottom:.5rem}
+.process-pane p{color:var(--muted);font-size:.94rem;margin-bottom:1rem;max-width:64ch}
+.code-block{position:relative;background:#0c0c0e;border:1px solid var(--border-soft);border-radius:14px;padding:1rem 1.15rem;font-family:var(--mono);font-size:.79rem;line-height:1.65;color:#d7d7db;overflow-x:auto;margin-bottom:1rem}
+.code-block .kw{color:#fff;font-weight:600}.code-block .fn{color:#c9c9d0}.code-block .str{color:#a9a9b3}.code-block .cmt{color:#5f5f67}
+.copy-btn{
+  position:absolute;top:.5rem;right:.5rem;background:var(--panel-2);border:1px solid var(--border);
+  color:var(--muted);font-family:var(--mono);font-size:.68rem;padding:.28rem .65rem;border-radius:999px;
+  cursor:pointer;transition:.2s;
+}
+.copy-btn:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.1)}
+.check-list{list-style:none;display:grid;gap:.5rem}
+.check-list li{display:flex;gap:.6rem;align-items:flex-start;font-size:.92rem;color:var(--muted)}
+.check-list li::before{content:"→";color:#fff;font-family:var(--mono);flex-shrink:0}
+
+/* ===== FILE SEARCH ===== */
+.search-shell{
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+  backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-radius:28px;overflow:hidden;
+  box-shadow:0 30px 70px rgba(0,0,0,.5);
+}
+.search-top{display:flex;flex-wrap:wrap;gap:1rem;padding:1.35rem 1.45rem;border-bottom:1px solid var(--border-soft);background:rgba(255,255,255,.025)}
+.dropzone{
+  flex:1 1 260px;min-height:112px;border:2px dashed rgba(255,255,255,.22);border-radius:18px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;
+  cursor:pointer;transition:.25s;text-align:center;padding:1rem;color:var(--muted);
+}
+.dropzone svg{color:#fff;opacity:.85}
+.dropzone:hover,.dropzone.drag{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.05);color:var(--text);box-shadow:0 0 40px rgba(255,255,255,.05) inset}
+.dropzone .dz-icon{font-size:1.6rem}
+.dropzone .dz-title{font-weight:700;font-size:.95rem;color:var(--text)}
+.dropzone .dz-sub{font-size:.77rem}
+.dropzone input{display:none}
+.file-list{flex:2 1 320px;display:flex;flex-direction:column;gap:.45rem;max-height:150px;overflow-y:auto}
+.file-chip{
+  display:flex;align-items:center;gap:.6rem;background:var(--panel-2);border:1px solid var(--border-soft);
+  border-radius:12px;padding:.5rem .75rem;font-size:.82rem;font-family:var(--mono);
+  transition:border-color .2s;
+}
+.file-chip:hover{border-color:rgba(255,255,255,.28)}
+.file-chip .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.file-chip .fsize{color:var(--muted);font-size:.72rem;flex-shrink:0}
+.file-chip .fremove{background:none;border:none;color:#d98c8c;cursor:pointer;font-size:.9rem;line-height:1;padding:.15rem .3rem}
+.file-chip .fremove:hover{text-shadow:0 0 8px rgba(255,255,255,.4)}
+.file-empty{color:var(--muted);font-size:.85rem;display:flex;align-items:center;justify-content:center;height:100%;min-height:80px;border:1px dashed var(--border);border-radius:14px}
+
+.search-controls{padding:1.3rem 1.45rem;border-bottom:1px solid var(--border-soft)}
+.search-row{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:.9rem}
+.search-input-wrap{flex:1 1 280px;position:relative}
+.search-input-wrap .s-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.95rem;pointer-events:none}
+#searchInput{
+  width:100%;background:#0c0c0e;border:1px solid var(--border);border-radius:999px;
+  padding:.78rem 2.6rem .78rem 2.5rem;color:var(--text);font-family:var(--mono);font-size:.9rem;outline:none;transition:.25s;
+}
+#searchInput:focus{border-color:rgba(255,255,255,.5);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+#searchInput::placeholder{color:#5c5c64}
+.s-clear{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.06);border:1px solid var(--border-soft);border-radius:50%;color:var(--muted);cursor:pointer;font-size:.85rem;width:26px;height:26px;display:none;place-items:center}
+.s-clear:hover{color:#fff;border-color:rgba(255,255,255,.35)}
+.mode-btns{display:flex;gap:.4rem}
+.mode-btn{padding:.78rem .95rem;background:#0c0c0e;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-family:var(--mono);font-size:.78rem;font-weight:600;cursor:pointer;transition:.2s}
+.mode-btn:hover{color:var(--text);border-color:rgba(255,255,255,.3)}
+.mode-btn.active{color:#0a0a0b;background:#fff;border-color:#fff}
+.pattern-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.pattern-label{font-size:.78rem;color:var(--muted);font-weight:700;margin-right:.2rem}
+.chip-btn{
+  padding:.45rem .95rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--panel);
+  color:var(--muted);font-family:var(--mono);font-size:.74rem;cursor:pointer;transition:.2s;
+}
+.chip-btn:hover{border-color:rgba(255,255,255,.4);color:#fff;background:var(--panel-2)}
+.chip-btn.active{border-color:#fff;color:#0a0a0b;background:#fff}
+.sev-btn{
+  padding:.4rem .8rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--panel);
+  color:var(--muted);font-family:var(--mono);font-size:.72rem;cursor:pointer;transition:.2s;font-weight:600;
+}
+.sev-btn:hover{color:var(--text);border-color:rgba(255,255,255,.35)}
+.sev-btn.active{color:#0a0a0b;background:#fff;border-color:#fff}
+.sev-btn[data-sev="medium"].active{background:#c9c9cf;border-color:#c9c9cf}
+.sev-btn[data-sev="low"].active{background:#8f8f98;border-color:#8f8f98}
+.sev-btn[data-sev="info"].active{background:#5f5f67;border-color:#5f5f67;color:#fff}
+.search-toggles{display:flex;flex-wrap:wrap;gap:1.1rem;margin-top:.95rem;font-size:.8rem;color:var(--muted)}
+.tgl{display:flex;align-items:center;gap:.45rem;cursor:pointer;user-select:none}
+.tgl input{accent-color:#fff;width:15px;height:15px;cursor:pointer}
+
+.search-results{max-height:540px;overflow-y:auto}
+.results-meta{padding:.85rem 1.45rem;font-size:.8rem;color:var(--muted);font-family:var(--mono);border-bottom:1px solid var(--border-soft);position:sticky;top:0;background:rgba(14,14,16,.9);backdrop-filter:blur(10px);z-index:5}
+.results-meta b{color:#fff}
+.result-item{border-bottom:1px solid var(--border-soft);padding:.95rem 1.45rem;transition:background .2s;animation:fadeIn .3s ease}
+.result-item:hover{background:rgba(255,255,255,.04)}
+.result-head{display:flex;align-items:center;gap:.7rem;margin-bottom:.45rem;flex-wrap:wrap}
+.result-file{font-family:var(--mono);font-size:.8rem;color:#fff;font-weight:600}
+.result-loc{font-family:var(--mono);font-size:.72rem;color:var(--muted);background:var(--panel-2);border:1px solid var(--border-soft);padding:.12rem .5rem;border-radius:999px}
+.result-sev{font-size:.68rem;text-transform:uppercase;font-weight:700;padding:.14rem .55rem;border-radius:999px;letter-spacing:.06em}
+.result-sev.high{background:#fff;color:#0a0a0b}
+.result-sev.medium{background:rgba(255,255,255,.18);color:#fff}
+.result-sev.low{background:rgba(255,255,255,.09);color:#d5d5da}
+.result-sev.info{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border-soft)}
+.result-snippet{font-family:var(--mono);font-size:.78rem;line-height:1.55;color:#c9c9cf;word-break:break-word;background:#0c0c0e;border:1px solid var(--border-soft);border-radius:12px;padding:.6rem .8rem}
+mark{background:#fff;color:#0a0a0b;border-radius:4px;padding:0 3px;font-weight:600}
+mark.m-high{background:#fff;box-shadow:0 0 12px rgba(255,255,255,.45)}
+.results-empty{padding:2.6rem 1.45rem;text-align:center;color:var(--muted);font-size:.9rem}
+.results-empty .big{font-size:2.2rem;margin-bottom:.6rem;opacity:.5}
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;padding:1.15rem 1.45rem;border-top:1px solid var(--border-soft);background:rgba(255,255,255,.025)}
+.stat{background:var(--panel-2);border:1px solid var(--border-soft);border-radius:16px;padding:.8rem .9rem;text-align:center;transition:border-color .2s,transform .2s}
+.stat:hover{border-color:rgba(255,255,255,.3);transform:translateY(-2px)}
+.stat .v{font-family:var(--mono);font-size:1.28rem;font-weight:700;color:#fff}
+.stat .k{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:.1rem}
+.privacy-note{padding:.85rem 1.45rem;font-size:.78rem;color:var(--muted);border-top:1px solid var(--border-soft);display:flex;gap:.55rem;align-items:flex-start}
+.privacy-note .lock{color:#fff;flex-shrink:0;display:inline-flex;margin-top:2px}
+
+/* ===== demo ===== */
+.demo-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:1.6rem}
+@media(max-width:900px){.demo-grid{grid-template-columns:1fr}}
+.demo-form{display:grid;gap:.9rem}
+.demo-form label{display:grid;gap:.3rem;font-size:.88rem;font-weight:600}
+.demo-form input,.demo-form textarea{background:#0c0c0e;border:1px solid var(--border);border-radius:14px;padding:.72rem 1rem;color:var(--text);font-family:inherit;font-size:.94rem;outline:none;transition:.2s}
+.demo-form input:focus{border-color:rgba(255,255,255,.5);box-shadow:0 0 0 4px rgba(255,255,255,.07)}
+.demo-form .hint{font-size:.77rem;color:var(--muted);font-weight:400}
+.demo-log{background:#0c0c0e;border:1px solid var(--border-soft);border-radius:14px;padding:1rem;font-family:var(--mono);font-size:.79rem;line-height:1.55;color:#d7d7db;min-height:130px;max-height:360px;overflow-y:auto;white-space:pre-wrap}
+.demo-log .ok{color:#fff}.demo-log .warn{color:#c6c6cd}.demo-log .err{color:#d98c8c}.demo-log .info{color:#e2e2e6}.demo-log .muted{color:#5f5f67}
+.finding{background:var(--panel-2);border:1px solid var(--border-soft);border-left:4px solid #55555c;border-radius:14px;padding:.85rem 1rem;margin-top:.6rem;font-size:.88rem;transition:transform .2s,border-color .2s}
+.finding:hover{transform:translateX(4px)}
+.finding.high{border-left-color:#fff}.finding.medium{border-left-color:#b5b5bc}.finding.low{border-left-color:#7c7c84}.finding.info{border-left-color:#55555c}
+.finding .tag{font-size:.7rem;text-transform:uppercase;opacity:.7;margin-right:.45rem;font-weight:700;letter-spacing:.05em}
+.finding .adv{margin-top:.35rem;color:#fff;font-size:.85rem}
+
+/* ===== cards/tables ===== */
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.feature{
+  background:var(--panel);border:1px solid var(--border-soft);border-radius:22px;padding:1.35rem;
+  transition:transform .3s cubic-bezier(.2,.7,.3,1),border-color .3s,box-shadow .3s,background .3s;
+  position:relative;overflow:hidden;backdrop-filter:blur(8px);
+}
+.feature::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);opacity:0;transition:opacity .3s}
+.feature:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.3);box-shadow:0 22px 50px rgba(0,0,0,.5);background:var(--panel-2)}
+.feature:hover::before{opacity:1}
+.feature .icon{font-size:1.4rem;margin-bottom:.55rem;filter:grayscale(1) contrast(1.1)}
+.feature h3{font-size:1.03rem;margin-bottom:.4rem;font-weight:800}
+.feature p{font-size:.87rem;color:var(--muted)}
+.modes{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;backdrop-filter:blur(8px)}
+.modes th,.modes td{text-align:left;padding:.95rem 1.15rem;border-bottom:1px solid var(--border-soft);vertical-align:top}
+.modes th{background:rgba(255,255,255,.04);font-weight:700;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.modes tbody tr{transition:background .2s}
+.modes tbody tr:hover{background:rgba(255,255,255,.045)}
+.modes tr:last-child td{border-bottom:none}
+.modes code{background:rgba(255,255,255,.09);padding:.12rem .45rem;border-radius:8px;color:#fff}
+.ethics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.ethics-card{background:var(--panel);border:1px solid var(--border-soft);border-radius:22px;padding:1.3rem;backdrop-filter:blur(8px);transition:transform .3s,border-color .3s}
+.ethics-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.28)}
+.ethics-card h3{font-size:1rem;margin-bottom:.4rem;color:#fff;font-weight:800}
+.ethics-card p{font-size:.87rem;color:var(--muted)}
+.disclaimer{
+  margin-top:1.4rem;
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.2);border-radius:var(--radius);padding:1.4rem;
+  backdrop-filter:blur(8px);
+}
+.disclaimer h3{font-size:1.02rem;margin-bottom:.45rem;color:#fff;font-weight:800}
+.disclaimer p{font-size:.9rem;color:var(--muted)}
+.install-block{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:1.45rem 1.55rem;backdrop-filter:blur(8px)}
+.install-block h3{font-size:1.04rem;margin-bottom:.7rem;font-weight:800}
+.install-block pre{position:relative;background:#0c0c0e;border:1px solid var(--border-soft);border-radius:14px;padding:1rem 1.15rem;overflow-x:auto;font-family:var(--mono);font-size:.79rem;line-height:1.6;color:#d7d7db;margin-bottom:.9rem}
+.install-block .note{font-size:.87rem;color:var(--muted)}
+.grades{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.7rem}
+.grade{display:inline-flex;align-items:center;padding:.32rem .75rem;border-radius:999px;font-weight:700;font-size:.83rem;font-family:var(--mono)}
+.grade-a{background:#fff;color:#0a0a0b}
+.grade-b{background:rgba(255,255,255,.75);color:#0a0a0b}
+.grade-c{background:rgba(255,255,255,.3);color:#0a0a0b}
+.grade-d{background:transparent;border:1px solid #fff;color:#fff}
+
+
+/* ===== v2 additions ===== */
+.icon-btn{background:var(--panel-2);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:12px;cursor:pointer;display:grid;place-items:center;font-size:1rem;transition:.2s;flex-shrink:0}
+.icon-btn:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.1)}
+.toolbar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;padding:.65rem 1.45rem;border-bottom:1px solid var(--border-soft);background:rgba(255,255,255,.02)}
+.tool-btn{padding:.42rem .85rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--panel);color:var(--muted);font-family:var(--mono);font-size:.72rem;cursor:pointer;transition:.2s;font-weight:600}
+.tool-btn:hover{border-color:rgba(255,255,255,.4);color:#fff;background:var(--panel-2)}
+.tool-btn.primary{border-color:rgba(255,255,255,.45);color:#fff;background:rgba(255,255,255,.1)}
+.history-chips{display:flex;gap:.35rem;flex-wrap:wrap;margin-left:auto}
+.hist-chip{padding:.28rem .7rem;border-radius:999px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-family:var(--mono);font-size:.68rem;cursor:pointer;transition:.2s}
+.hist-chip:hover{color:#fff;border-color:rgba(255,255,255,.45)}
+.range-wrap{display:flex;align-items:center;gap:.45rem;font-size:.76rem;color:var(--muted);font-family:var(--mono)}
+.range-wrap input[type=range]{accent-color:#fff;width:110px;cursor:pointer}
+.range-wrap select{background:#0c0c0e;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.35rem .5rem;font-family:var(--mono);font-size:.74rem;outline:none}
+.hist{display:flex;align-items:flex-end;gap:2px;height:22px;margin-top:.45rem;overflow:hidden}
+.hist i{display:block;width:5px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.25));border-radius:2px 2px 0 0;min-height:3px}
+.hist i.more{width:12px;background:transparent;color:var(--muted);min-height:0}
+.scan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.7rem;padding:1rem 1.45rem}
+.scan-card{background:var(--panel-2);border:1px solid var(--border-soft);border-radius:16px;padding:.9rem;transition:transform .2s,border-color .2s}
+.scan-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.3)}
+.scan-card .n{font-family:var(--mono);font-size:1.3rem;font-weight:700;color:#fff}
+.scan-card .t{font-size:.76rem;color:var(--muted);margin-top:.15rem}
+.risk-line{padding:.35rem 1.45rem 1rem;font-family:var(--mono);font-size:.78rem;color:var(--muted);line-height:1.7}
+.risk-line b{color:#fff}
+.demo-progress{height:4px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;margin-bottom:.6rem}
+.demo-progress>div{height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#fff);transition:width .45s ease}
+/* file viewer modal */
+.fv-overlay{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1.2rem}
+.fv-overlay.open{display:flex;animation:fadeIn .2s ease}
+.fv-modal{width:min(980px,100%);max-height:84vh;display:flex;flex-direction:column;background:#0e0e10;border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.7)}
+.fv-head{display:flex;align-items:center;gap:.7rem;padding:.75rem 1.1rem;border-bottom:1px solid var(--border-soft);background:rgba(255,255,255,.03)}
+.fv-head .fv-name{font-family:var(--mono);font-size:.83rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.fv-nav{display:flex;gap:.45rem;align-items:center;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.fv-nav .icon-btn{width:28px;height:28px;font-size:.8rem;border-radius:9px}
+.fv-body{flex:1;overflow:auto;padding:.8rem 0 .8rem;font-family:var(--mono);font-size:.78rem;line-height:1.6}
+.vline{display:flex;gap:.9rem;padding:0 1.1rem;white-space:pre-wrap;word-break:break-word}
+.vline:hover{background:rgba(255,255,255,.045)}
+.vnum{flex:0 0 3.4em;text-align:right;color:#55555e;user-select:none}
+.vm{background:rgba(255,255,255,.85);color:#0a0a0b;border-radius:4px;padding:0 2px;font-weight:600}
+.vm.cur{outline:2px solid #fff;outline-offset:1px}
+@media(max-width:640px){.history-chips{margin-left:0;width:100%}}
+/* violet accent theme */
+html[data-theme="violet"]{--accent:#a78bfa}
+html[data-theme="violet"] body::before{background:radial-gradient(900px 520px at 8% -4%, rgba(139,92,246,.16), transparent 62%),radial-gradient(820px 520px at 94% 6%, rgba(167,139,250,.12), transparent 62%),radial-gradient(760px 640px at 50% 114%, rgba(124,58,237,.1), transparent 62%),var(--bg)}
+html[data-theme="violet"] #spotlight{background:radial-gradient(640px circle at var(--mx) var(--my), rgba(167,139,250,.1), transparent 62%)}
+html[data-theme="violet"] #progressBar{background:linear-gradient(90deg,rgba(167,139,250,.25),#a78bfa,rgba(167,139,250,.65));box-shadow:0 0 14px rgba(167,139,250,.55)}
+html[data-theme="violet"] .btn-primary{background:linear-gradient(160deg,#c4b5fd,#7c3aed);color:#fff;box-shadow:0 10px 28px rgba(124,58,237,.5), 0 0 0 1px rgba(196,181,253,.3) inset}
+html[data-theme="violet"] .btn-primary:hover{color:#fff;box-shadow:0 14px 38px rgba(124,58,237,.55), 0 0 26px rgba(167,139,250,.3)}
+html[data-theme="violet"] .mode-btn.active{background:#a78bfa;border-color:#a78bfa;color:#0a0a0b}
+html[data-theme="violet"] .chip-btn.active{background:#a78bfa;border-color:#a78bfa;color:#0a0a0b}
+html[data-theme="violet"] .sev-btn.active{background:#a78bfa;border-color:#a78bfa;color:#0a0a0b}
+html[data-theme="violet"] mark{background:#a78bfa;color:#0a0a0b}
+html[data-theme="violet"] mark.m-high{box-shadow:0 0 12px rgba(167,139,250,.6)}
+html[data-theme="violet"] .result-sev.high{background:#a78bfa;color:#0a0a0b}
+html[data-theme="violet"] .process-tab.active{border-bottom-color:#a78bfa}
+html[data-theme="violet"] .pipe-step.active{border-color:rgba(167,139,250,.6);box-shadow:0 0 26px rgba(167,139,250,.12)}
+html[data-theme="violet"] .demo-progress>div{background:linear-gradient(90deg,#7c3aed,#c4b5fd)}
+html[data-theme="violet"] .vm{background:rgba(167,139,250,.92)}
+html[data-theme="violet"] ::selection{background:rgba(167,139,250,.45)}
+html[data-theme="violet"] .finding.high{border-left-color:#a78bfa}
+html[data-theme="violet"] .grade-a{background:#a78bfa;color:#0a0a0b}
+html[data-theme="violet"] .grade-d{border-color:#a78bfa;color:#c4b5fd}
+html[data-theme="violet"] .check-list li::before{color:#a78bfa}
+html[data-theme="violet"] .report-body ul li::before{color:#a78bfa}
+html[data-theme="violet"] .range-wrap input[type=range]{accent-color:#a78bfa}
+
+/* ===== about / report ===== */
+.report-wrap{
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+  backdrop-filter:blur(16px);
+  border:1px solid var(--border);
+  border-radius:28px;
+  overflow:hidden;
+  box-shadow:0 30px 70px rgba(0,0,0,.5);
+}
+.report-toc{
+  display:flex;flex-wrap:wrap;gap:.4rem;
+  padding:1rem 1.35rem;
+  border-bottom:1px solid var(--border-soft);
+  background:rgba(255,255,255,.03);
+}
+.report-toc a{
+  font-size:.78rem;font-weight:700;font-family:var(--mono);
+  color:var(--muted);text-decoration:none;
+  padding:.4rem .8rem;border-radius:999px;border:1px solid transparent;
+  transition:.2s;
+}
+.report-toc a:hover{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07);text-decoration:none}
+.report-body{padding:1.6rem 1.55rem 1.9rem}
+.report-body h3{
+  font-family:var(--font-display);font-size:1.12rem;font-weight:800;
+  margin:1.7rem 0 .7rem;padding-top:.5rem;
+  border-top:1px solid var(--border-soft);
+  color:var(--text);
+}
+.report-body h3:first-of-type{margin-top:0;border-top:none;padding-top:0}
+.report-body h3 .num{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;
+  color:rgba(255,255,255,.55);display:block;margin-bottom:.25rem;font-weight:600;
+}
+.report-body p{color:var(--muted);font-size:.94rem;margin-bottom:.85rem;max-width:72ch;line-height:1.7}
+.report-body ul{margin:0 0 1rem 0;padding:0;list-style:none;display:grid;gap:.45rem}
+.report-body ul li{
+  position:relative;padding-left:1.15rem;color:var(--muted);font-size:.92rem;line-height:1.55;
+}
+.report-body ul li::before{content:"▸";position:absolute;left:0;color:#fff;font-size:.75rem;top:.15rem}
+.report-body strong{color:var(--text);font-weight:700}
+.report-callout{
+  margin:1.1rem 0;
+  padding:1.05rem 1.2rem;
+  border-radius:16px;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.05);
+  font-size:.9rem;color:var(--muted);line-height:1.6;
+}
+.report-callout b{color:#fff}
+.report-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:.85rem;margin:1rem 0 1.2rem;
+}
+.report-card{
+  background:var(--panel-2);border:1px solid var(--border-soft);
+  border-radius:16px;padding:1rem 1.1rem;
+  transition:transform .25s,border-color .25s;
+}
+.report-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.28)}
+.report-card h4{font-size:.92rem;font-weight:800;margin-bottom:.35rem;color:var(--text)}
+.report-card p{font-size:.84rem;margin:0;color:var(--muted)}
+.report-meta{
+  display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.2rem;
+}
+.report-meta span{
+  font-family:var(--mono);font-size:.72rem;font-weight:600;
+  padding:.38rem .8rem;border-radius:999px;
+  border:1px solid var(--border-soft);color:var(--muted);background:var(--panel);
+}
+.report-meta span.accent{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.09)}
+
+/* back to top */
+#toTop{
+  position:fixed;right:1.2rem;bottom:1.2rem;width:46px;height:46px;border-radius:50%;
+  background:var(--panel-2);border:1px solid var(--border);color:#fff;font-size:1.1rem;
+  cursor:pointer;z-index:90;opacity:0;pointer-events:none;transition:.25s;
+  backdrop-filter:blur(10px);
+}
+#toTop.show{opacity:1;pointer-events:auto}
+#toTop:hover{border-color:rgba(255,255,255,.4);box-shadow:0 0 22px rgba(255,255,255,.15);transform:translateY(-3px)}
+
+footer{border-top:1px solid var(--border-soft);margin-top:2.5rem;padding:2.2rem 1.4rem;text-align:center;color:var(--muted);font-size:.86rem}
+@media(max-width:700px){.hero{padding-top:3.4rem}}
+
+@media (prefers-reduced-motion: reduce){
+  .blob,.hero-ring,.marquee-track,.live-dot,.cursor{animation:none!important}
+  .reveal{opacity:1;transform:none;transition:none}
+}
+
+</style>
 </head>
 <body>
-  <div id="progress"></div>
-  <header>
-    <nav class="container">
-      <a class="brand" href="#"><span class="brandmark"><svg viewBox="0 0 100 100" fill="none" stroke="#0a0a0b" stroke-width="9" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><path d="M35 94L39 7M38 28l48-5M17 56l55-5"/></svg></span>Faktasin</a>
-      <ul class="navlinks">
-        <li><a href="#about">О проекте</a></li><li><a href="#files">Поиск по файлам</a></li><li><a href="#process">Процесс</a></li><li><a href="#demo">Демо</a></li><li><a href="#features">Возможности</a></li><li><a href="#run">Запуск</a></li><li><a href="#ethics">Этика</a></li>
-      </ul>
-      <div class="navtools">
-        <button class="iconbtn" id="paletteBtn" title="Палитра команд (Ctrl+K)">⌘</button>
-        <button class="iconbtn" id="helpBtn" title="Справка (?)">?</button>
-        <button class="iconbtn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">☀️</button>
-        <button class="iconbtn burger" aria-label="Меню">☰</button>
-      </div>
-    </nav>
-  </header>
-  <main>
-    <section id="about">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">00 · Отчёт</span><h2>О проекте <span class="gradient">Faktasin</span></h2><p>Страница и инструмент для этичного аудита цифрового следа и локального анализа собственных файлов.</p></div>
-        <div class="report">
-          <div class="reportmeta"><span>Цифровой след</span><span>Локальный поиск</span><span>Open Source · Python 3.8+</span><span>Только с согласия</span></div>
-          <h3>Что такое Faktasin</h3>
-          <p><strong>Faktasin</strong> помогает понять, что о человеке или организации видно из открытых источников, и что стоит исправить. Параллельно браузерный поиск анализирует загруженные файлы без отправки данных на сервер.</p>
-          <div class="reportgrid">
-            <article><h4>Веб-часть</h4><p>Поиск по файлам, демо процесса, описание модулей и этики.</p></article>
-            <article><h4>CLI-часть</h4><p>Username, email, domain, оценка A–D и отчёт HTML/JSON.</p></article>
-            <article><h4>Приватность</h4><p>Индекс остаётся в памяти вкладки и локальном IndexedDB.</p></article>
-          </div>
-          <h3>Кому полезно</h3>
-          <ul><li><strong>Личный аудит</strong> — выявить публичные аккаунты и лишние данные.</li><li><strong>Команды безопасности</strong> — быстрый каркас проверок username, email и domain.</li><li><strong>Работа с выгрузками</strong> — поиск PII и чувствительных строк без передачи файлов.</li><li><strong>Обучение</strong> — прозрачный разбор этапов OSINT-аудита.</li></ul>
-          <div class="reportcallout"><strong>Важная граница:</strong> совпадение ника или найденный адрес не доказывают принадлежность человеку. Результаты требуют ручной проверки.</div>
-        </div>
-      </div>
-    </section>
-    <section class="hero">
-      <div class="container">
-        <span class="badge"><i class="dot"></i>Open Source · Python 3.8+ · 100% локально</span>
-        <h1>Аудит цифрового следа <span class="gradient">и поиск по файлам</span></h1>
-        <p class="lead">Показывает, что о человеке или организации видно из открытых источников — и что стоит исправить. Встроенный поиск анализирует ваши файлы прямо в браузере: текстом, regex и готовыми паттернами.</p>
-        <div class="actions">
-          <a class="btn primary" href="#files">🔎 Поиск по файлам</a>
-          <a class="btn" href="#process">Смотреть процесс</a>
-          <a class="btn" href="#demo">Попробовать демо</a>
-        </div>
-        <div class="term">
-          <div class="termbar"><i></i><i></i><i></i></div>
-          <div class="termbody" id="terminal"></div>
-        </div><!-- /.term -->
-        </div><!-- /.container -->
-    </section>
+<div id="progressBar"></div>
+<div id="spotlight"></div>
 
-    <section id="files">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">01 · Инструмент</span><h2>Поиск по <span class="gradient">файлам</span></h2><p>Загрузите txt, md, csv, json, html или log-файлы и ищите текстом, regex или готовыми OSINT-паттернами. Ничего не уходит на сервер.</p></div>
-        <div class="searchshell reveal">
-          <div class="searchtop">
-            <label class="dropzone" id="dropzone"><strong>📂 Перетащите файлы сюда или кликните</strong><span>до 15 МБ каждый · ZIP · максимум 80 файлов · Ctrl+V вставляет текст из буфера</span><input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css,.zip,.gz,.tsv,.sql,.env"></label>
-            <div class="filelist" id="filelist"><div class="empty">Файлы не загружены — индекс пуст</div></div>
-          </div>
-          <div class="controls">
-            <div class="searchrow">
-              <div class="inputwrap"><input id="searchInput" placeholder="Поиск по загруженным файлам… ( / — быстрый переход, Enter — в историю)" autocomplete="off"><button id="clearBtn" title="Очистить запрос" aria-label="Очистить запрос">✕</button></div>
-              <div class="modes"><button class="mode active" data-mode="text">Aa</button><button class="mode" data-mode="regex">.*</button><button class="mode" data-mode="word">«»</button></div>
-            </div>
-            <div class="patterns"><label>OSINT-паттерны:</label><button class="chip" data-pattern="email" data-sev="high">Email</button><button class="chip" data-pattern="phone" data-sev="medium">Телефоны</button><button class="chip" data-pattern="url" data-sev="low">Ссылки</button><button class="chip" data-pattern="ip" data-sev="high">IP</button><button class="chip" data-pattern="location" data-sev="medium">Локация</button><button class="chip" data-pattern="identity" data-sev="medium">Кто это</button><button class="chip" data-pattern="date" data-sev="info">Даты</button><button class="chip" data-pattern="nick" data-sev="low">@ники</button><button class="chip" data-pattern="crypto" data-sev="medium">Крипто</button><button class="chip" data-pattern="card" data-sev="high">Карты</button><button class="chip" data-pattern="passport" data-sev="high">Паспорт / ИНН</button></div>
-            <div class="toggles"><label><input id="caseToggle" type="checkbox"> Учитывать регистр</label><label><input id="contextToggle" type="checkbox" checked> Контекст ±80 символов</label><label><input id="groupToggle" type="checkbox" checked> Группировать по файлам</label><button class="btn small" id="clearAllBtn" style="margin-left:auto">🗑 Очистить индекс</button></div>
-          </div>
-          <div class="searchtoolbar">
-            <button class="btn small primary" id="scanAllBtn">⚡ Сканировать все критерии</button>
-            <button class="btn small" id="exportJsonBtn">⬇ Экспорт JSON</button>
-            <button class="btn small" id="exportCsvBtn">⬇ Экспорт CSV</button>
-          </div>
-          <div class="results" id="results"><div class="noresults">🔍 Загрузите файлы и введите запрос — или выберите паттерн выше.</div></div>
-          <div class="stats"><div class="stat"><strong id="statFiles">0</strong><span>Файлов · <b id="fileCount">0</b> / <span id="totalSize">0 B</span></span></div><div class="stat"><strong id="statLines">0</strong><span>Строк</span></div><div class="stat"><strong id="statChars">0</strong><span>Символов</span></div><div class="stat"><strong id="statMatches">0</strong><span>Совпадений</span></div></div>
-          <div class="privacy"><span>🔒</span><span><b>Приватность:</b> файлы читаются только в памяти вкладки и хранятся локально в IndexedDB (переживают перезагрузку). Удалить индекс — кнопкой «Очистить индекс».</span></div>
-        </div>
-      </div>
-    </section>
+<canvas id="gridCanvas"></canvas>
 
-    <section id="process">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">02 · Метод</span><h2>Процесс аудита</h2><p>От обязательного согласия до отчёта с оценкой A–D. Каждый этап соответствует реальному модулю проверки.</p></div>
-        <div class="pipeline reveal" id="pipeline">
-          <div class="step active" data-step="0"><span>01</span><strong>Согласие</strong></div><div class="step" data-step="1"><span>02</span><strong>Входные данные</strong></div><div class="step" data-step="2"><span>03</span><strong>Калибровка</strong></div><div class="step" data-step="3"><span>04</span><strong>Пробы</strong></div><div class="step" data-step="4"><span>05</span><strong>Модули</strong></div><div class="step" data-step="5"><span>06</span><strong>Оценка</strong></div><div class="step" data-step="6"><span>07</span><strong>Отчёт</strong></div>
-        </div>
-        <div class="panel reveal">
-          <div class="tabs" id="tabs"><button class="tab active" data-pane="0">1. Согласие</button><button class="tab" data-pane="1">2. Вход</button><button class="tab" data-pane="2">3. Калибровка</button><button class="tab" data-pane="3">4. Пробы</button><button class="tab" data-pane="4">5. Модули</button><button class="tab" data-pane="5">6. Оценка</button><button class="tab" data-pane="6">7. Отчёт</button></div>
-          <div class="tabbody">
-            <div class="pane active" data-pane="0"><h3>Обязательное согласие</h3><p>Без флага <code>--authorized</code> программа не запускается. Основание должно описывать, кто разрешил проверку и зачем.</p><div class="code"><button class="copy">копировать</button><span class="copycode">if len(authorized.strip()) &lt; 8:\n    stop("укажите основание проверки")</span></div></div>
-            <div class="pane" data-pane="1"><h3>Сбор входных данных</h3><p>Можно комбинировать username, email, имя и domain. Из имени генерируются варианты ников с транслитерацией кириллицы.</p><ul><li>username — основной ник</li><li>name — варианты имён</li><li>email — проверка локальной части и утечек</li><li>domain — SPF, DMARC, headers и DNS</li></ul></div>
-            <div class="pane" data-pane="2"><h3>Калибровка сайтов</h3><p>Перед проверкой запускается заведомо случайный ник. Сайты, которые находят контрольный ник, считаются ненадёжными и исключаются.</p><div class="code"><button class="copy">копировать</button><span class="copycode">bad = [site for site in sites if probe(control_nick) == "found"]\ngood = [site for site in sites if site not in bad]</span></div></div>
-            <div class="pane" data-pane="3"><h3>Параллельные пробы</h3><p>Для каждого кандидата проверяются шаблоны URL. 404 или маркер отсутствия дают absent; 200 без маркера может дать found.</p><ul><li>До 16 потоков</li><li>Совпадение ника не доказывает личность</li><li>Таймауты и ошибки явно отмечаются</li></ul></div>
-            <div class="pane" data-pane="4"><h3>Email, domain и Maigret</h3><p>Специализированные модули добавляют контекст к username-проверкам.</p><ul><li>Email: Gravatar, HIBP, Holehe, корреляция</li><li>Domain: SPF, DMARC, crt.sh, security.txt</li><li>Maigret: опциональная проверка по 2500+ сайтам</li></ul></div>
-            <div class="pane" data-pane="5"><h3>Подсчёт баллов</h3><p>Каждая находка получает вес severity и суммируется в итоговую оценку от A до D.</p><div class="code"><button class="copy">копировать</button><span class="copycode">{"high": 10, "medium": 4, "low": 1, "info": 0}</span></div></div>
-            <div class="pane" data-pane="6"><h3>Отчёт HTML + JSON</h3><p>Отчёт содержит цель, основание проверки, дату, оценку, баллы и рекомендации по каждой находке.</p><ul><li>report.html — читаемый отчёт</li><li>report.json — структурированные данные</li><li>confidence помогает различить доказанное и предполагаемое</li></ul></div>
-          </div>
-        </div>
-      </div>
-    </section>
+<header>
+  <nav class="nav">
+    <a href="#" class="logo"><span class="logo-mark"><svg viewBox="0 0 100 100" width="22" height="22" fill="none" stroke="#0a0a0b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-label="Faktasin"><circle cx="50" cy="50" r="40"/><path d="M36 96 L39 4 M38 27 L90 22 M16 55 L74 50" stroke-width="9"/></svg></span>Faktasin</a>
+    <button id="themeToggle" class="icon-btn" title="Акцентная тема: моно / фиолетовая">◐</button>
+      <button id="burger" aria-label="Меню">☰</button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#about">О проекте</a></li>
+      <li><a href="#files">Поиск по файлам</a></li>
+      <li><a href="#process">Процесс</a></li>
+      <li><a href="#demo">Демо</a></li>
+      <li><a href="#features">Возможности</a></li>
+      <li><a href="#run">Запуск</a></li>
+      <li><a href="#ethics">Этика</a></li>
+    </ul>
+  </nav>
+</header>
 
-    <section id="demo">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">03 · Симуляция</span><h2>Интерактивное демо процесса</h2><p>Это безопасная симуляция логики в браузере, а не реальные сетевые проверки.</p></div>
-        <div class="panel reveal"><div class="tabbody demogrid">
-          <form class="demoform" id="demoForm">
-            <label>Основание проверки<input id="demoAuth" value="Аудит собственного цифрового следа" minlength="8" required><span class="hint">Минимум 8 символов: кто разрешил и зачем</span></label>
-            <label>Username<input id="demoUser" value="ivan.petrov" placeholder="ivan.petrov"></label>
-            <label>Email<input id="demoEmail" type="email" placeholder="ivan@example.com"></label>
-            <label>Имя<input id="demoName" value="Иван Петров" placeholder="Иван Петров"></label>
-            <button class="btn primary" id="demoRun" type="submit">Запустить симуляцию</button>
-            <button class="btn small" id="demoStop" type="button" hidden>■ Остановить</button>
-          </form>
-          <div><div class="log" id="demoLog">Лог появится после запуска…</div><div id="findings"></div></div>
-        </div></div>
-      </div>
-    </section>
-
-    <section id="features">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">04 · Возможности</span><h2>Что делает</h2><p>Ядро на стандартной библиотеке Python. Поиск по файлам работает чистым JavaScript прямо в браузере.</p></div>
-        <div class="features reveal">
-          <article class="feature"><div class="icon">📂</div><h3>Поиск по файлам</h3><p>Локальный индекс, текст, regex, подсветка и OSINT-паттерны.</p></article>
-          <article class="feature"><div class="icon">👤</div><h3>Username</h3><p>Калибровка сайтов, генерация ников и опциональный Maigret.</p></article>
-          <article class="feature"><div class="icon">✉️</div><h3>Email</h3><p>Gravatar, утечки, локальная часть и корреляция ник↔email.</p></article>
-          <article class="feature"><div class="icon">🌐</div><h3>Domain</h3><p>SPF, DMARC, crt.sh, headers и security.txt.</p></article>
-          <article class="feature"><div class="icon">📝</div><h3>Имя → ники</h3><p>Транслит и комбинации: ivan.petrov, ipetrov, petrovivan.</p></article>
-          <article class="feature"><div class="icon">📊</div><h3>Оценка A–D</h3><p>Взвешенные findings и отчёт HTML с рекомендациями.</p></article>
-          <article class="feature"><div class="icon">🔒</div><h3>Согласие</h3><p>Без <code>--authorized</code> аудит не запускается.</p></article>
-          <article class="feature"><div class="icon">🚫</div><h3>Ноль отправок</h3><p>Содержимое файлов остаётся только во вкладке.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section id="run">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">05 · Запуск</span><h2>Запуск</h2><p>Python 3.8+ · база работает на стандартной библиотеке.</p></div>
-        <div class="panel reveal"><div class="tabbody">
-          <div class="code"><button class="copy">копировать</button><span class="copycode">python footprint_audit.py --authorized "Иванов И., аудит собственного следа" \\
-  --username ivan.petrov --email ivan.petrov@example.com --name "Иван Петров" --out report</span></div>
-          <div class="code"><button class="copy">копировать</button><span class="copycode">pip install holehe maigret theHarvester
-export HIBP_API_KEY=...</span></div>
-        </div></div>
-      </div>
-    </section>
-
-    <section id="ethics">
-      <div class="container">
-        <div class="sectionhead reveal"><span class="kicker">06 · Этика</span><h2>Этика и ограничения</h2></div>
-        <div class="ethics reveal"><article class="ethic"><h3>Только с согласия</h3><p>Основание проверки обязательно фиксируется в отчёте.</p></article><article class="ethic"><h3>Открытые источники</h3><p>Нет доступа к чужим аккаунтам. Совпадение — не доказательство.</p></article><article class="ethic"><h3>Калибровка</h3><p>Контрольный ник отсеивает ложные срабатывания.</p></article><article class="ethic"><h3>Локальность</h3><p>Поиск по файлам не отправляет данные на сервер.</p></article></div>
-        <div class="warning reveal"><h3>Важно</h3><p>Используйте только на своих аккаунтах или при явном разрешении владельца. Совпадения требуют ручной проверки.</p></div>
-      </div>
-    </section>
-  </main>
-
-  <footer>Faktasin · Аудит цифрового следа с согласия владельца · Поиск по файлам 100% локально · v2.0</footer>
-  <button id="top" aria-label="Наверх">↑</button>
-
-  <!-- палитра команд (Ctrl/Cmd+K) -->
-  <div id="paletteOverlay"></div>
-  <div class="palette" id="palette" role="dialog" aria-label="Палитра команд">
-    <input id="paletteInput" placeholder="Команда или раздел… (↑↓ выбрать, Enter выполнить)" autocomplete="off">
-    <ul id="paletteList"></ul>
-  </div>
-
-  <!-- справка по горячим клавишам (?) -->
-  <div class="modal" id="helpModal" role="dialog" aria-label="Справка">
-    <div class="box">
-      <h3>Горячие клавиши</h3>
-      <table>
-        <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd></td><td>палитра команд</td></tr>
-        <tr><td><kbd>/</kbd></td><td>фокус на строке поиска по файлам</td></tr>
-        <tr><td><kbd>?</kbd></td><td>эта справка</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>закрыть палитру / справку</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>добавить текст из буфера в индекс (вне полей ввода)</td></tr>
-        <tr><td><kbd>Enter</kbd> в поиске</td><td>сохранить запрос в историю (до 10)</td></tr>
-      </table>
-      <p style="color:var(--muted);font-size:12px">Индекс файлов переживает перезагрузку страницы (IndexedDB). Тема и настройки режимов сохраняются локально. Ни один байт данных не отправляется на сервер.</p>
-      <button class="btn small" data-close>Закрыть</button>
+<main>
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="hero-visual"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="hero-ring"></div></div>
+    <div class="hero-badge"><span class="live-dot"></span>Open Source · Python 3.8+ · 100% локально в браузере</div>
+    <h1>Аудит цифрового следа <span class="grad">и поиск по файлам</span></h1>
+    <p class="lead">
+      Показывает, что о человеке или организации видно из открытых источников — и что стоит исправить.
+      Плюс встроенный локальный поиск: загрузите свои файлы и ищите по ним текстом, regex'ом
+      и готовыми OSINT-паттернами. Файлы никуда не отправляются — всё считается в вашем браузере.
+    </p>
+    <div class="hero-actions">
+      <a href="#files" class="btn btn-primary">Поиск по файлам</a>
+      <a href="#process" class="btn btn-ghost">Смотреть процесс</a>
+      <a href="#demo" class="btn btn-ghost">Попробовать демо</a>
     </div>
-  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script type="module" src="js/main.js"></script>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Аудит цифрового следа</span><span>·</span><span>Локальный поиск по файлам</span><span>·</span><span>Только с согласия владельца</span><span>·</span><span>Файлы не покидают браузер</span><span>·</span><span>Оценка A–D</span><span>·</span>
+        <span>Аудит цифрового следа</span><span>·</span><span>Локальный поиск по файлам</span><span>·</span><span>Только с согласия владельца</span><span>·</span><span>Файлы не покидают браузер</span><span>·</span><span>Оценка A–D</span><span>·</span>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+        <span class="term-title">audit — bash</span>
+      </div>
+      <div class="term-body" id="heroTerm"><span class="cursor"></span></div>
+    </div>
+  </section>
+
+  <!-- ================= FILE SEARCH ================= -->
+  <section id="files">
+    <div class="section-header reveal">
+      <span class="kicker">01 · Инструмент</span>
+      <h2>Поиск по <span class="grad">файлам</span></h2>
+      <p>
+        Загрузите файлы (txt, md, csv, json, html, log, zip — до ~15 МБ каждый), и они проиндексируются
+        прямо в браузере. ZIP-архивы распаковываются локально: из них берутся текстовые файлы.
+        Ищите по критериям: email, IP, локация, личность — или фильтруйте по важности. Ничего не уходит на сервер.
+      </p>
+    </div>
+
+    <div class="search-shell reveal">
+      <div class="search-top">
+        <label class="dropzone" id="dropzone">
+          <span class="dz-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></span>
+          <span class="dz-title">Перетащите файлы сюда или кликните</span>
+          <span class="dz-sub">txt · md · csv · json · html · log · zip · до 15 МБ каждый</span>
+          <input type="file" id="fileInput" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css,.zip,.gz,.tsv,.sql,.env,.conf" />
+        </label>
+        <div class="file-list" id="fileList">
+          <div class="file-empty">Файлы не загружены — индекс пуст</div>
+        </div>
+      </div>
+
+      <div class="search-controls">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <span class="s-icon">⌕</span>
+            <input type="text" id="searchInput" placeholder="Поиск по загруженным файлам… (горячая клавиша /)" autocomplete="off" spellcheck="false" />
+            <button class="s-clear" id="clearSearch" title="Очистить">✕</button>
+          </div>
+          <div class="mode-btns">
+            <button class="mode-btn active" data-mode="text" title="Обычный текстовый поиск">Aa</button>
+            <button class="mode-btn" data-mode="regex" title="Поиск по регулярному выражению">.*</button>
+            <button class="mode-btn" data-mode="word" title="Поиск целого слова">«»</button>
+          </div>
+        </div>
+        <div class="search-row" style="margin-bottom:0">
+          <div class="search-input-wrap">
+            <span class="s-icon">⊘</span>
+            <input type="text" id="excludeInput" placeholder="Исключить совпадения (regex), напр. test|example\." autocomplete="off" spellcheck="false" style="padding-left:2.5rem" />
+          </div>
+          <label class="range-wrap">Контекст <input type="range" id="ctxRange" min="40" max="240" step="20" value="80" /> <span id="ctxVal">80</span></label>
+          <label class="range-wrap">Лимит/файл
+            <select id="limitSel">
+              <option value="100">100</option>
+              <option value="500" selected>500</option>
+              <option value="2000">2000</option>
+            </select>
+          </label>
+        </div>
+        <div class="pattern-row">
+          <span class="pattern-label">Критерии поиска:</span>
+          <button class="chip-btn" data-pattern="email" data-sev="high">Email</button>
+          <button class="chip-btn" data-pattern="ip" data-sev="high">IP-адреса</button>
+          <button class="chip-btn" data-pattern="location" data-sev="medium">Локация</button>
+          <button class="chip-btn" data-pattern="identity" data-sev="medium">Кто это</button>
+          <button class="chip-btn" data-pattern="phone" data-sev="medium">Телефоны</button>
+          <button class="chip-btn" data-pattern="nick" data-sev="low">@ники</button>
+          <button class="chip-btn" data-pattern="url" data-sev="low">Ссылки</button>
+          <button class="chip-btn" data-pattern="date" data-sev="info">Даты</button>
+          <button class="chip-btn" data-pattern="crypto" data-sev="medium">Крипто</button>
+          <button class="chip-btn" data-pattern="card" data-sev="high">Карты</button>
+          <button class="chip-btn" data-pattern="passport" data-sev="high">Паспорт / ИНН</button>
+        </div>
+        <div class="pattern-row" style="margin-top:.65rem">
+          <span class="pattern-label">Фильтр важности:</span>
+          <button class="sev-btn active" data-sev="all">Все</button>
+          <button class="sev-btn" data-sev="high">Высокий</button>
+          <button class="sev-btn" data-sev="medium">Средний</button>
+          <button class="sev-btn" data-sev="low">Низкий</button>
+          <button class="sev-btn" data-sev="info">Инфо</button>
+        </div>
+        <div class="search-toggles">
+          <label class="tgl"><input type="checkbox" id="optCase" /> Учитывать регистр</label>
+          <label class="tgl"><input type="checkbox" id="optContext" checked /> Контекст ±80 символов</label>
+          <label class="tgl"><input type="checkbox" id="optGroup" checked /> Группировать по файлам</label>
+        </div>
+      </div>
+
+      <div class="toolbar" id="resultsToolbar">
+        <button class="tool-btn primary" id="btnScanAll" title="Прогнать все критерии по индексу и получить сводку риска">⚡ Сканировать все критерии</button>
+        <button class="tool-btn" id="btnExportJson" title="Скачать сводку поиска/сканирования в JSON">⬇ Экспорт JSON</button>
+        <button class="tool-btn" id="btnExportCsv" title="Скачать результаты полного сканирования в CSV">⬇ CSV</button>
+        <button class="tool-btn" id="btnCopyResults" title="Скопировать результаты как текст">⧉ Копировать</button>
+        <div class="history-chips" id="historyChips"></div>
+      </div>
+      <div class="search-results" id="searchResults">
+        <div class="results-empty">
+          <div class="big">🔍</div>
+          Загрузите файлы и выберите критерий: Email · IP · Локация · Кто это — или введите свой запрос.
+        </div>
+      </div>
+
+      <div class="stat-strip" id="statStrip">
+        <div class="stat"><div class="v" id="statFiles">0</div><div class="k">Файлов</div></div>
+        <div class="stat"><div class="v" id="statLines">0</div><div class="k">Строк</div></div>
+        <div class="stat"><div class="v" id="statChars">0</div><div class="k">Символов</div></div>
+        <div class="stat"><div class="v" id="statMatches">0</div><div class="k">Совпадений</div></div>
+      </div>
+
+      <div class="privacy-note">
+        <span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 118 0v3"/></svg></span>
+        <span><b>Приватность:</b> файлы и ZIP читаются локально (FileReader / JSZip в памяти вкладки). Архивы не уходят на сервер. Закроете вкладку — индекс исчезнет. С CDN подгружается только библиотека JSZip, не содержимое ваших файлов.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROCESS ================= -->
+  <section id="process">
+    <div class="section-header reveal">
+      <span class="kicker">02 · Метод</span>
+      <h2>Процесс аудита</h2>
+      <p>Как работает проверка изнутри — от обязательного согласия до отчёта с оценкой A–D. Каждый шаг соответствует реальному коду.</p>
+    </div>
+
+    <div class="pipeline reveal" id="pipeline">
+      <div class="pipe-step active" data-step="0"><div class="n">01</div><div class="t">Согласие</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step" data-step="1"><div class="n">02</div><div class="t">Входные данные</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step" data-step="2"><div class="n">03</div><div class="t">Калибровка</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step" data-step="3"><div class="n">04</div><div class="t">Пробы</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step" data-step="4"><div class="n">05</div><div class="t">Модули</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step" data-step="5"><div class="n">06</div><div class="t">Оценка</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step" data-step="6"><div class="n">07</div><div class="t">Отчёт</div></div>
+    </div>
+
+    <div class="process-panel reveal">
+      <div class="process-tabs" id="processTabs">
+        <button class="process-tab active" data-pane="0">1. Согласие</button>
+        <button class="process-tab" data-pane="1">2. Вход</button>
+        <button class="process-tab" data-pane="2">3. Калибровка</button>
+        <button class="process-tab" data-pane="3">4. Пробы</button>
+        <button class="process-tab" data-pane="4">5. Модули</button>
+        <button class="process-tab" data-pane="5">6. Оценка</button>
+        <button class="process-tab" data-pane="6">7. Отчёт</button>
+      </div>
+      <div class="process-body">
+        <div class="process-pane active" data-pane="0">
+          <h3>Обязательное согласие</h3>
+          <p>Без <code>--authorized</code> программа завершается с ошибкой. Основание проверки (кто и зачем разрешил) записывается в отчёт и не может быть короче 8 символов.</p>
+          <div class="code-block"><button class="copy-btn">копировать</button><span class="kw">if</span> len(a.authorized.strip()) &lt; 8:
+    ap.error(<span class="str">"--authorized должен описывать, кто и зачем разрешил проверку"</span>)</div>
+          <ul class="check-list">
+            <li>Флаг обязателен — без него аудит не стартует</li>
+            <li>Текст согласия попадает в HTML и JSON отчёт</li>
+            <li>Это «вход» в процесс: без разрешения дальше не идём</li>
+          </ul>
+        </div>
+        <div class="process-pane" data-pane="1">
+          <h3>Сбор входных данных</h3>
+          <p>Можно комбинировать username, email, name и domain. Из имени строятся варианты ников с транслитерацией кириллицы.</p>
+          <div class="code-block"><button class="copy-btn">копировать</button><span class="kw">def</span> <span class="fn">make_variants</span>(name):
+    parts = [translit(p) <span class="kw">for</span> p <span class="kw">in</span> split(name)]
+    <span class="kw">return</span> out  <span class="cmt"># до 8 кандидатов</span></div>
+          <ul class="check-list">
+            <li><code>--username</code> — основной ник</li>
+            <li><code>--name</code> — генерация вариантов (транслит + комбинации)</li>
+            <li><code>--email</code> — локальная часть тоже проверяется как ник</li>
+            <li><code>--domain</code> — SPF, DMARC, crt.sh, заголовки</li>
+          </ul>
+        </div>
+        <div class="process-pane" data-pane="2">
+          <h3>Калибровка сайтов</h3>
+          <p>Перед проверкой никнейма запускается заведомо несуществующий контрольный ник. Сайты, которые «находят» его, дают ложные срабатывания и исключаются.</p>
+          <div class="code-block"><button class="copy-btn">копировать</button><span class="kw">def</span> <span class="fn">calibrate</span>(sites):
+    ctrl = <span class="str">"zq"</span> + random_string(12)
+    bad = [n <span class="kw">for</span> n, r <span class="kw">in</span> results <span class="kw">if</span> r == <span class="str">"found"</span>]
+    <span class="kw">return</span> {n: v <span class="kw">for</span> n, v <span class="kw">in</span> sites.items() <span class="kw">if</span> n <span class="kw">not in</span> bad}, bad</div>
+          <ul class="check-list">
+            <li>~60 встроенных сайтов (GitHub, Habr, Steam, Medium…)</li>
+            <li>Ненадёжные правила отсекаются автоматически</li>
+            <li>Свои сайты — через <code>--sites-file</code></li>
+          </ul>
+        </div>
+        <div class="process-pane" data-pane="3">
+          <h3>Параллельные пробы</h3>
+          <p>Для каждого кандидата-ника: HTTP-запросы к шаблонам URL. 404/410 или маркер «не найден» → absent; 200 без маркера → found.</p>
+          <div class="code-block"><button class="copy-btn">копировать</button><span class="kw">def</span> <span class="fn">probe</span>(tpl, marker, nick):
+    st, _, body = http(tpl.format(nick))
+    <span class="kw">if</span> st <span class="kw">in</span> (404, 410): <span class="kw">return</span> <span class="str">"absent"</span>
+    <span class="kw">if</span> st == 200 <span class="kw">and</span> marker <span class="kw">in</span> body: <span class="kw">return</span> <span class="str">"absent"</span>
+    <span class="kw">return</span> <span class="str">"found"</span></div>
+          <ul class="check-list">
+            <li>ThreadPoolExecutor, до 16 потоков</li>
+            <li>Совпадение ника ≠ доказательство личности (confidence: low)</li>
+          </ul>
+        </div>
+        <div class="process-pane" data-pane="4">
+          <h3>Модули email / domain / Maigret</h3>
+          <p>После username-проб подключаются специализированные проверки.</p>
+          <ul class="check-list">
+            <li><strong>Email:</strong> MX, Gravatar (MD5), HIBP API, Holehe, корреляция ник↔email</li>
+            <li><strong>Domain:</strong> SPF, DMARC, crt.sh, risky subdomains, security headers, security.txt, theHarvester</li>
+            <li><strong>Maigret</strong> (<code>--maigret</code>): 2500+ сайтов, без recursion</li>
+          </ul>
+        </div>
+        <div class="process-pane" data-pane="5">
+          <h3>Подсчёт баллов и оценка</h3>
+          <p>Каждая находка имеет severity и вес. Сумма → оценка A–D.</p>
+          <div class="code-block"><button class="copy-btn">копировать</button>SEV_WEIGHT = {<span class="str">"high"</span>: 10, <span class="str">"medium"</span>: 4, <span class="str">"low"</span>: 1, <span class="str">"info"</span>: 0}</div>
+          <div class="grades">
+            <span class="grade grade-a">A — мало риска</span>
+            <span class="grade grade-b">B</span>
+            <span class="grade grade-c">C</span>
+            <span class="grade grade-d">D — много находок</span>
+          </div>
+        </div>
+        <div class="process-pane" data-pane="6">
+          <h3>Отчёт HTML + JSON</h3>
+          <ul class="check-list">
+            <li><code>report.html</code> — читаемый отчёт с цветовой маркировкой</li>
+            <li><code>report.json</code> — структурированные findings</li>
+            <li>В meta: цель, основание проверки, дата, оценка и баллы</li>
+            <li>Каждая находка: module, title, detail, severity, advice, confidence</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DEMO ================= -->
+  <section id="demo">
+    <div class="section-header reveal">
+      <span class="kicker">03 · Симуляция</span>
+      <h2>Интерактивное демо процесса</h2>
+      <p>Симуляция шагов аудита в браузере — <strong>не</strong> реальные HTTP-запросы, а демонстрация логики. Для настоящего аудита запускайте скрипт локально с <code>--authorized</code>.</p>
+    </div>
+
+    <div class="process-panel reveal">
+      <div class="process-body demo-grid">
+        <form class="demo-form" id="demoForm">
+          <label>Основание проверки (обязательно)
+            <input type="text" id="demoAuth" placeholder='Например: "Иванов И., аудит собственного следа"' required minlength="8" />
+            <span class="hint">Как флаг --authorized: минимум 8 символов, кто и зачем</span>
+          </label>
+          <label>Username <input type="text" id="demoUser" placeholder="ivan.petrov" pattern="[\w.\-]{2,40}" /></label>
+          <label>Email (опционально) <input type="email" id="demoEmail" placeholder="ivan.petrov@example.com" /></label>
+          <label>Имя (для генерации вариантов) <input type="text" id="demoName" placeholder="Иван Петров" /></label>
+          <button type="submit" class="btn btn-primary" id="demoRun">Запустить симуляцию</button>
+        </form>
+        <div>
+          <div class="demo-progress"><div id="demoProgressBar"></div></div>
+          <div class="demo-log" id="demoLog"><span class="muted">Лог появится после запуска…</span></div>
+          <div id="demoFindings"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section id="features">
+    <div class="section-header reveal">
+      <span class="kicker">04 · Возможности</span>
+      <h2>Что делает</h2>
+      <p>Ядро на стандартной библиотеке Python. Поиск по файлам — чистый JS в браузере. Внешние утилиты — по желанию.</p>
+    </div>
+    <div class="features">
+      <div class="feature reveal"><div class="icon">📂</div><h3>Поиск по файлам</h3><p>До 15 МБ на файл, ZIP и .gz локально, текст/regex, фильтры email · IP · локация · личность, сниппеты и подсветка.</p></div>
+      <div class="feature reveal"><div class="icon">👤</div><h3>Username</h3><p>~60 сайтов с калибровкой. Ложные срабатывания отсеиваются. Опционально Maigret на 2500+.</p></div>
+      <div class="feature reveal"><div class="icon">✉️</div><h3>Email</h3><p>Локальная часть как ник, Gravatar, HIBP, Holehe, корреляция ник ↔ email.</p></div>
+      <div class="feature reveal"><div class="icon">🌐</div><h3>Domain</h3><p>SPF, DMARC, crt.sh, risky subdomains, security headers, security.txt.</p></div>
+      <div class="feature reveal"><div class="icon">📝</div><h3>Имя → ники</h3><p>Транслит кириллицы + комбинации: ivan.petrov, ipetrov, petrovivan…</p></div>
+      <div class="feature reveal"><div class="icon">📊</div><h3>Оценка A–D</h3><p>Взвешенные findings → баллы → grade. HTML с рекомендациями + JSON.
+        <span class="grades"><span class="grade grade-a">A</span><span class="grade grade-b">B</span><span class="grade grade-c">C</span><span class="grade grade-d">D</span></span></p></div>
+      <div class="feature reveal"><div class="icon">🔒</div><h3>Согласие</h3><p>Без <code>--authorized</code> не запускается. Основание всегда в отчёте.</p></div>
+      <div class="feature reveal"><div class="icon">🚫</div><h3>Ноль отправок</h3><p>Файлы, запросы и результаты живут только в вашей вкладке.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= MODES ================= -->
+  <section id="modes">
+    <div class="section-header reveal"><span class="kicker">05 · Режимы</span><h2>Режимы работы</h2></div>
+    <table class="modes reveal">
+      <thead><tr><th>Режим</th><th>Что проверяется</th></tr></thead>
+      <tbody>
+        <tr><td><code>username</code></td><td>60 сайтов + калибровка; <code>--sites-file</code>; <code>--maigret</code> → 2500+</td></tr>
+        <tr><td><code>name</code></td><td>Варианты ников из ФИО (транслит + комбинации)</td></tr>
+        <tr><td><code>email</code></td><td>Локальная часть, Gravatar, HIBP, Holehe, корреляция</td></tr>
+        <tr><td><code>domain</code></td><td>SPF, DMARC, crt.sh, headers, security.txt, email</td></tr>
+        <tr><td><code>files</code> (этот сайт)</td><td>Загруженные файлы: текст, regex, критерии (email · IP · локация · личность), фильтр важности — всё в браузере</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= RUN ================= -->
+  <section id="run">
+    <div class="section-header reveal"><span class="kicker">06 · Запуск</span><h2>Запуск</h2><p>Python 3.8+. Ядро — стандартная библиотека.</p></div>
+    <div class="install-block reveal">
+      <h3>Базовый запуск</h3>
+      <pre><button class="copy-btn">копировать</button>python footprint_audit.py --authorized "Иванов И., аудит собственного следа" \
+  --username ivan.petrov --email <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="600916010e4e100514120f16200518010d100c054e030f0d">[email&#160;protected]</a> --name "Иван Петров" --out report</pre>
+      <h3>Опционально</h3>
+      <pre><button class="copy-btn">копировать</button>pip install holehe maigret theHarvester
+export HIBP_API_KEY=...</pre>
+      <p class="note">Результат: <code>report.html</code> + <code>report.json</code>, оценка A–D.</p>
+    </div>
+  </section>
+
+
+  <!-- ================= ABOUT / REPORT ================= -->
+  <section id="about">
+    <div class="section-header reveal">
+      <span class="kicker">00 · Отчёт</span>
+      <h2>О проекте <span class="grad">Faktasin</span></h2>
+      <p>Структурированный обзор: что это за страница, для кого она полезна и какую ценность даёт публичный доступ.</p>
+    </div>
+
+    <div class="report-wrap reveal">
+      <nav class="report-toc" aria-label="Оглавление отчёта">
+        <a href="#about-what">Что это</a>
+        <a href="#about-how">Как работает</a>
+        <a href="#about-use">Кому полезно</a>
+        <a href="#about-public">Зачем публичный доступ</a>
+        <a href="#about-limits">Ограничения</a>
+        <a href="#about-summary">Краткий вывод</a>
+      </nav>
+
+      <div class="report-body">
+        <div class="report-meta">
+          <span class="accent">Цифровой след</span>
+          <span>Локальный поиск по файлам</span>
+          <span>Open Source · Python 3.8+</span>
+          <span>Только с согласия</span>
+        </div>
+
+        <h3 id="about-what"><span class="num">1 · Суть</span>Что такое Faktasin</h3>
+        <p>
+          <strong>Faktasin</strong> — это страница и связанный с ней инструмент для <strong>аудита цифрового следа</strong>
+          человека или организации: что о цели видно из открытых источников и что имеет смысл исправить.
+          Параллельно на сайте работает <strong>локальный поиск по загруженным файлам</strong>
+          (текст, regex, готовые OSINT-паттерны: email, IP, локация, личность, телефоны, карты и др.).
+        </p>
+        <p>
+          Ключевой принцип: <strong>файлы не уходят на сервер</strong>. Индексация и поиск идут в браузере
+          (FileReader, JSZip). CLI-аудит запускается у себя с обязательным флагом <code>--authorized</code>,
+          чтобы основание проверки всегда попадало в отчёт.
+        </p>
+
+        <div class="report-grid">
+          <div class="report-card">
+            <h4>Веб-часть</h4>
+            <p>Поиск по файлам, демо процесса, описание модулей и этики — всё в одной вкладке.</p>
+          </div>
+          <div class="report-card">
+            <h4>CLI-часть</h4>
+            <p><code>footprint_audit.py</code>: username, email, domain, оценка A–D, HTML/JSON-отчёт.</p>
+          </div>
+          <div class="report-card">
+            <h4>Приватность</h4>
+            <p>Индекс в памяти вкладки. Закрыли страницу — данные исчезли. CDN только для JSZip.</p>
+          </div>
+        </div>
+
+        <h3 id="about-how"><span class="num">2 · Механика</span>Как устроен процесс</h3>
+        <p>Аудит строится по шагам, которые отражены и в коде, и в интерфейсе:</p>
+        <ul>
+          <li><strong>Согласие</strong> — без осмысленного <code>--authorized</code> (от 8 символов) запуск блокируется.</li>
+          <li><strong>Входные данные</strong> — username, email, имя (с транслитом и вариантами ников), domain.</li>
+          <li><strong>Калибровка</strong> — контрольный несуществующий ник отсекает сайты с ложными срабатываниями.</li>
+          <li><strong>Пробы</strong> — параллельные HTTP-проверки шаблонов URL; 404/маркер «не найден» → absent.</li>
+          <li><strong>Модули</strong> — email (MX, Gravatar, HIBP, Holehe), domain (SPF, DMARC, crt.sh, headers), опционально Maigret.</li>
+          <li><strong>Оценка</strong> — веса severity → баллы → grade A–D и читаемый отчёт.</li>
+        </ul>
+        <p>
+          Раздел «Демо» на сайте <strong>не делает реальных запросов</strong>: это симуляция логики для обучения.
+          Настоящий аудит — только локальный запуск скрипта.
+        </p>
+
+        <h3 id="about-use"><span class="num">3 · Практика</span>Кому и зачем это полезно</h3>
+        <ul>
+          <li><strong>Личный аудит</strong> — понять, какие аккаунты и упоминания видны публично, и закрыть лишнее.</li>
+          <li><strong>Команды безопасности / OSINT</strong> — быстрый каркас проверок username/email/domain с отчётом.</li>
+          <li><strong>Работа с собственными выгрузками</strong> — поиск PII и чувствительных строк в логах, дампах, заметках без отправки файлов наружу.</li>
+          <li><strong>Обучение</strong> — прозрачный разбор пайплайна: согласие → калибровка → пробы → оценка.</li>
+        </ul>
+        <div class="report-callout">
+          <b>Практика поиска по файлам:</b> загрузите свои txt/md/csv/json/log или ZIP, выберите критерий
+          (Email, IP, локация, паспорт/ИНН и т.д.) или свой regex — и получите сниппеты с подсветкой.
+          Удобно для pre-check перед публикацией материалов или перед передачей архива коллегам.
+        </div>
+
+        <h3 id="about-public"><span class="num">4 · Публичность</span>Зачем держать страницу в открытом доступе</h3>
+        <p>
+          Когда сайт доступен публично, он становится не только «инструментом для себя», но и
+          <strong>точкой входа в культуру ответственного OSINT</strong>:
+        </p>
+        <ul>
+          <li><strong>Прозрачность метода</strong> — любой может прочитать шаги, ограничения и этику до запуска.</li>
+          <li><strong>Низкий порог входа</strong> — поиск по файлам работает без установки; демо объясняет CLI без риска реальных запросов.</li>
+          <li><strong>Единый референс</strong> — ссылка на страницу заменяет разрозненные инструкции: что проверяется, как читать grade, почему нужен <code>--authorized</code>.</li>
+          <li><strong>Доверие</strong> — акцент на локальности и согласии снижает страх «чёрного ящика» и делает инструмент пригодным для внутренних регламентов.</li>
+          <li><strong>Распространение практик</strong> — публичный доступ помогает командам и частным пользователям внедрять самопроверку следа, а не скрытый сбор чужих данных.</li>
+        </ul>
+        <p>
+          Публичность <strong>не означает</strong>, что через сайт можно аудитить кого угодно:
+          полноценный скан — только локально и только с явным основанием. Сайт объясняет «как» и «зачем»,
+          а не подменяет собой несанкционированный сбор.
+        </p>
+
+        <h3 id="about-limits"><span class="num">5 · Границы</span>Ограничения и риски</h3>
+        <ul>
+          <li>Совпадение ника на сайте — <strong>не доказательство личности</strong> (low confidence, нужна ручная проверка).</li>
+          <li>Демо и браузерный поиск <strong>не заменяют</strong> полноценный CLI-аудит и внешние утилиты (Maigret, Holehe и др.).</li>
+          <li>Паттерны (карты, паспорт, ИНН) дают эвристики — возможны ложные срабатывания.</li>
+          <li>Публичная страница не должна использоваться для преследования или скрытого сбора данных без согласия.</li>
+        </ul>
+
+        <h3 id="about-summary"><span class="num">6 · Итог</span>Краткий вывод</h3>
+        <p>
+          <strong>Faktasin</strong> совмещает образовательную витрину метода и практический локальный поиск по файлам
+          с этичным CLI-аудитом цифрового следа. Публичный доступ усиливает пользу: делает процесс понятным,
+          снижает барьер входа и закрепляет норму «сначала согласие, потом проверка».
+          Для реальной работы с целью — запускайте скрипт у себя; для разбора своих файлов — используйте поиск на этой странице.
+        </p>
+        <div class="report-callout">
+          <b>Следующий шаг:</b> раздел «Поиск по файлам» — для локального анализа; «Процесс» и «Демо» — чтобы понять логику;
+          «Запуск» — для настоящего отчёта HTML + JSON с оценкой A–D.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ETHICS ================= -->
+  <section id="ethics">
+    <div class="section-header reveal"><span class="kicker">08 · Этика</span><h2>Этика и ограничения</h2></div>
+    <div class="ethics-grid reveal">
+      <div class="ethics-card"><h3>Только с согласия</h3><p>Без <code>--authorized</code> программа не стартует. Основание всегда в отчёте.</p></div>
+      <div class="ethics-card"><h3>Только открытые источники</h3><p>Нет доступа к чужим аккаунтам. Совпадение ника — low confidence.</p></div>
+      <div class="ethics-card"><h3>Калибровка</h3><p>Контрольный несуществующий ник отсекает сайты с ложными срабатываниями.</p></div>
+      <div class="ethics-card"><h3>Локальность</h3><p>Поиск по файлам не отправляет данные наружу — ни на какой сервер.</p></div>
+    </div>
+    <div class="disclaimer reveal">
+      <h3>Важно</h3>
+      <p>Используйте только на своих аккаунтах или при явном разрешении владельца. Не применяйте для преследования или сбора данных без согласия. Совпадения требуют ручной проверки.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Faktasin · Аудит цифрового следа с согласия владельца · Поиск по файлам — 100% локально · v2.0</p>
+</footer>
+
+<div class="fv-overlay" id="fvOverlay">
+  <div class="fv-modal" role="dialog" aria-modal="true" aria-label="Просмотр файла">
+    <div class="fv-head">
+      <span>📄</span>
+      <span class="fv-name" id="fvName"></span>
+      <div class="fv-nav">
+        <button class="icon-btn" id="fvPrev" title="Предыдущее совпадение">↑</button>
+        <span id="fvPos">0/0</span>
+        <button class="icon-btn" id="fvNext" title="Следующее совпадение">↓</button>
+      </div>
+      <button class="icon-btn" id="fvClose" title="Закрыть (Esc)">✕</button>
+    </div>
+    <div class="fv-body" id="fvBody"></div>
+  </div>
+</div>
+
+<button id="toTop" title="Наверх" aria-label="Наверх">↑</button>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+/* ================= BACKGROUND GRID + PARTICLES ================= */
+(function(){
+  const cv = document.getElementById('gridCanvas');
+  const ctx = cv.getContext('2d');
+  let W, H, t = 0;
+  const parts = Array.from({length: 45}, () => ({
+    x: Math.random(), y: Math.random(),
+    s: .0002 + Math.random() * .0006,
+    r: .6 + Math.random() * 1.6,
+    o: .15 + Math.random() * .4
+  }));
+  function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+  (function draw(){
+    ctx.clearRect(0, 0, W, H);
+    t += .004;
+    ctx.strokeStyle = 'rgba(255,255,255,.055)';
+    ctx.lineWidth = 1;
+    const horizon = H * .18;
+    for (let i = 0; i <= 24; i++) {
+      const p = i / 24;
+      const y = horizon + Math.pow(p, 2.2) * (H - horizon);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    for (let i = -14; i <= 14; i++) {
+      const x = W / 2 + i * (W / 14) * (1 + Math.sin(t) * .02);
+      ctx.beginPath(); ctx.moveTo(W / 2 + i * 6, horizon); ctx.lineTo(x, H); ctx.stroke();
+    }
+    parts.forEach(p => {
+      p.y -= p.s; if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+      const tw = .6 + .4 * Math.sin(t * 6 + p.x * 20);
+      ctx.fillStyle = `rgba(255,255,255,${(p.o * tw).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r, 0, 7); ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  })();
+})();
+
+/* ================= SCROLL PROGRESS + BACK TO TOP ================= */
+(function(){
+  const bar = document.getElementById('progressBar');
+  const toTop = document.getElementById('toTop');
+  addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const pct = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+    bar.style.width = pct + '%';
+    toTop.classList.toggle('show', h.scrollTop > 600);
+  }, { passive: true });
+  toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+})();
+
+/* ================= BURGER MENU ================= */
+(function(){
+  const burger = document.getElementById('burger');
+  const links = document.getElementById('navLinks');
+  burger.addEventListener('click', () => links.classList.toggle('open'));
+  links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => links.classList.remove('open')));
+})();
+
+/* ================= SCROLL REVEAL ================= */
+(function(){
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), {threshold: .12});
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+
+/* ================= ACTIVE NAV LINK ON SCROLL ================= */
+(function(){
+  const map = {};
+  document.querySelectorAll('.nav-links a').forEach(a => { map[a.getAttribute('href').slice(1)] = a; });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) {
+      Object.values(map).forEach(a => a.classList.remove('active'));
+      const a = map[e.target.id];
+      if (a) a.classList.add('active');
+    }
+  }), { rootMargin: '-40% 0px -55% 0px' });
+  ['about','files','process','demo','features','run','ethics'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+})();
+
+/* ================= COPY BUTTONS ================= */
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const block = btn.parentElement;
+    const text = block.innerText.replace(/^копировать\s*/, '').trim();
+    navigator.clipboard.writeText(text).then(() => {
+      const old = btn.textContent;
+      btn.textContent = 'скопировано ✓';
+      setTimeout(() => btn.textContent = old, 1400);
+    });
+  });
+});
+
+/* ================= HERO TERMINAL TYPING ================= */
+(function(){
+  const el = document.getElementById('heroTerm');
+  const lines = [
+    ['cmt', '# аудит собственного следа'],
+    ['cmd', 'python footprint_audit.py '],
+    ['flag', '--authorized '], ['str', '"Иванов И., аудит собственного следа" '], ['plain', '\\'],
+    ['plain', '  '], ['flag', '--username '], ['plain', 'ivan.petrov '],
+    ['flag', '--email '], ['plain', 'ivan.petrov@example.com '],
+    ['flag', '--name '], ['str', '"Иван Петров" '], ['flag', '--out '], ['plain', 'report'],
+    ['ok',  '\n[auth]   основание принято: Иванов И., аудит собственного следа'],
+    ['info','[input]  username=ivan.petrov  email=ivan.petrov@example.com'],
+    ['info','[name]   варианты: ivan.petrov, ipetrov, petrovivan…'],
+    ['info','[calib]  исключены как ненадёжные: ExampleSite1'],
+    ['warn','[probe]  ivan.petrov → найден на 5 сайтах: GitHub, Habr, Steam…'],
+    ['ok',  '[score]  баллов риска: 9 → оценка B'],
+    ['ok',  '[report] report.html + report.json готовы ✔']
+  ];
+  let li = 0, ci = 0;
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  function render(){
+    let html = '';
+    for (let i = 0; i < li; i++) {
+      const [cls, txt] = lines[i];
+      html += `<span class="${cls === 'plain' ? '' : cls}">${esc(txt)}</span>`;
+    }
+    if (li < lines.length) {
+      const [cls, txt] = lines[li];
+      html += `<span class="${cls === 'plain' ? '' : cls}">${esc(txt.slice(0, ci))}</span>`;
+    }
+    el.innerHTML = html + '<span class="cursor"></span>';
+  }
+  (function tick(){
+    if (li >= lines.length) { setTimeout(() => { li = 0; ci = 0; tick(); }, 6000); render(); return; }
+    const [, txt] = lines[li];
+    ci++;
+    if (ci > txt.length) { li++; ci = 0; setTimeout(tick, txt.startsWith('\n') ? 120 : 90); }
+    else setTimeout(tick, txt.startsWith('\n') ? 14 : 18 + Math.random() * 26);
+    render();
+  })();
+})();
+
+/* ================= PROCESS TABS ================= */
+(function(){
+  const tabs = document.querySelectorAll('.process-tab');
+  const panes = document.querySelectorAll('.process-pane');
+  const steps = document.querySelectorAll('.pipe-step');
+  function setStep(i){
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.pane == i));
+    panes.forEach(p => p.classList.toggle('active', p.dataset.pane == i));
+    steps.forEach(s => {
+      const n = +s.dataset.step;
+      s.classList.toggle('active', n === i);
+      s.classList.toggle('done', n < i);
+    });
+  }
+  tabs.forEach(t => t.addEventListener('click', () => setStep(+t.dataset.pane)));
+  steps.forEach(s => s.addEventListener('click', () => setStep(+s.dataset.step)));
+  window.__setStep = setStep;
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+/* ================= FILE SEARCH ENGINE ================= */
+(function(){
+  const fileInput = document.getElementById('fileInput');
+  const dropzone  = document.getElementById('dropzone');
+  const fileList  = document.getElementById('fileList');
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn  = document.getElementById('clearSearch');
+  const resultsEl = document.getElementById('searchResults');
+  const optCase   = document.getElementById('optCase');
+  const optCtx    = document.getElementById('optContext');
+  const optGroup  = document.getElementById('optGroup');
+  const statFiles = document.getElementById('statFiles');
+  const statLines = document.getElementById('statLines');
+  const statChars = document.getElementById('statChars');
+  const statMatches = document.getElementById('statMatches');
+  const excludeInput = document.getElementById('excludeInput');
+  const ctxRange = document.getElementById('ctxRange');
+  const ctxVal = document.getElementById('ctxVal');
+  const limitSel = document.getElementById('limitSel');
+  const historyChips = document.getElementById('historyChips');
+  const history = [];
+  const lastResults = new Map();
+  let lastRx = null, lastScan = null;
+  let viewerIdx = 0, viewerTotal = 0;
+  const ctxLen = () => +ctxRange.value || 80;
+
+  let files = [];
+  let mode = 'text';
+  let activePattern = null;
+  let sevFilter = 'all';
+
+  const MAX_SIZE = 15 * 1024 * 1024;
+  const MAX_FILES = 80;
+  const MAX_ARCHIVE_ENTRIES = 100;
+  const TEXT_EXT = /\.(txt|md|csv|tsv|json|html?|log|xml|ya?ml|ini|cfg|conf|py|js|ts|css|sql|env|rtf|nfo|me|readme)$/i;
+  const SKIP_PATH = /(^|\/)(\.git|\.svn|__macosx|\.ds_store|node_modules|\.idea)(\/|$)/i;
+
+  /* Города и регионы для грубой локации (RU + крупные зарубежные) */
+  const CITY_SRC = [
+    'Москв[аеыу]|Санкт[- ]?Петербург[аеу]?|Питер[аеу]?|Новосибирск[аеу]?|Екатеринбург[аеу]?|Казан[ьи]|Нижн(?:ий|его)\\s+Новгород[аеу]?',
+    'Челябинск[аеу]?|Самар[аеыу]|Омск[аеу]?|Ростов[- ]?на[- ]?Дону|Уф[аеыу]|Красноярск[аеу]?|Воронеж[аеу]?|Перм[ьи]|Волгоград[аеу]?',
+    'Краснодар[аеу]?|Саратов[аеу]?|Тюмен[ьи]|Тольятти|Ижевск[аеу]?|Барнаул[аеу]?|Ульяновск[аеу]?|Иркутск[аеу]?|Хабаровск[аеу]?',
+    'Ярославл[ья]|Владивосток[аеу]?|Махачкал[аеыу]|Томск[аеу]?|Оренбург[аеу]?|Кемеров[оаеу]|Новокузнецк[аеу]?|Рязан[ьи]',
+    'Астрахан[ьи]|Пенз[аеыу]|Липецк[аеу]?|Киров[аеу]?|Чебоксар[ыах]|Калининград[аеу]?|Тул[аеыу]|Курск[аеу]?|Ставропол[ья]',
+    'Сочи|Севастопол[ья]|Симферопол[ья]|Минск[аеу]?|Алмат[ы]|Астан[аеыу]|Киев[аеу]?|Одесс[аеыу]|Львов[аеу]?',
+    'London|New\\s+York|Berlin|Paris|Warsaw|Prague|Istanbul|Dubai|Tbilisi|Yerevan|Baku'
+  ].join('|');
+
+  const PATTERNS = {
+    email:    { name: 'Email',            src: '[\\w.+-]+@[\\w-]+\\.[\\w.-]+', sev: 'high' },
+    ip:       { name: 'IP-адреса',        src: '\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b', sev: 'high' },
+    location: { name: 'Локация',          src: '(?:(?:г\\.?|город|пос\\.?|пгт|село|деревня|р-н|район|область|край|республика|проживает|живёт|живу|находится|адрес[аеу]?|локаци[яи])\\s+[А-Яа-яЁёA-Za-z\\-]{2,40})|(?:\\b(?:' + CITY_SRC + ')\\b)|(?:\\b\\d{1,3}[.,]\\d{3,8}\\s*[,;]?\\s*\\d{1,3}[.,]\\d{3,8}\\b)|(?:\\b[NS]\\s?\\d{1,3}[°\\s]\\d{1,2}[\'\\s]?\\d{0,2}"?\\s*[,;]?\\s*[EW]\\s?\\d{1,3}[°\\s]\\d{1,2})', sev: 'medium' },
+    identity: { name: 'Кто это',          src: '(?:(?:ФИО|ф\\.?и\\.?о\\.?)\\s*[:—–-]?\\s*[А-ЯЁ][а-яё]+(?:\\s+[А-ЯЁ][а-яё]+){1,2})|(?:(?:меня\\s+зовут|мое\\s+имя|меня\\s+зовут|я\\s*—|я\\s+-|представился|представилась)\\s+[А-ЯЁA-Z][а-яёa-z]{1,20}(?:\\s+[А-ЯЁA-Z][а-яёa-z]{1,20}){0,2})|(?:\\b[А-ЯЁ][а-яё]{2,15}\\s+[А-ЯЁ][а-яё]{2,15}\\s+[А-ЯЁ][а-яё]{2,15}\\b)|(?:\\b(?:директор|менеджер|инженер|врач|учитель|студент|предприниматель|основатель|CEO|CTO|founder)\\b)', sev: 'medium' },
+    phone:    { name: 'Телефоны',         src: '(?:\\+?7|8)[\\s\\-(]?\\d{3}[\\s\\-)]?\\d{3}[\\s\\-]?\\d{2}[\\s\\-]?\\d{2}', sev: 'medium' },
+    nick:     { name: '@ники',            src: '@[A-Za-z0-9_]{2,30}', sev: 'low' },
+    url:      { name: 'Ссылки',           src: "https?://[^\\s\"'<>\\)\\]]+", sev: 'low' },
+    date:     { name: 'Даты',             src: '\\b\\d{1,2}[.\\/\\-]\\d{1,2}[.\\/\\-]\\d{2,4}\\b', sev: 'info' },
+    crypto:   { name: 'Криптоадреса',     src: '\\b(?:bc1[a-z0-9]{20,60}|0x[a-fA-F0-9]{40}|1[a-km-zA-HJ-NP-Z1-9]{25,34}|3[a-km-zA-HJ-NP-Z1-9]{25,34}|T[a-zA-Z0-9]{33})\\b', sev: 'medium' },
+    card:     { name: 'Банковские карты', src: '\\b(?:\\d[ -]?){13,19}\\b', sev: 'high' },
+    passport: { name: 'Паспорт / ИНН',    src: '(?:(?:паспорт|серия\\s*и\\s*номер)\\s*[:№#]?\\s*\\d{2}\\s*\\d{2}\\s*\\d{6})|(?:\\b\\d{2}\\s*\\d{2}\\s*\\d{6}\\b)|(?:\\bИНН\\s*[:№#]?\\s*\\d{10,12}\\b)|(?:\\b\\d{10,12}\\b(?=.*ИНН)|ИНН\\s*\\d{10,12})|(?:\\bСНИЛС\\s*[:№#]?\\s*[\\d\\-]{11,14}\\b)', sev: 'high' }
+  };
+  const SEV_RU = { high: 'высокий', medium: 'средний', low: 'низкий', info: 'инфо' };
+
+  function fmtSize(b){
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(2) + ' MB';
+  }
+  function renderFileList(){
+    if (!files.length) {
+      fileList.innerHTML = '<div class="file-empty">Файлы не загружены — индекс пуст</div>';
+    } else {
+      fileList.innerHTML = files.map((f, i) =>
+        `<div class="file-chip">
+           <span style="display:inline-flex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 2H7a2 2 0 00-2 2v16a2 2 0 002 2h10a2 2 0 002-2V7z"/><path d="M14 2v5h5"/></svg></span>
+           <span class="fname" data-fview="${i}" title="Открыть: ${f.name}">${f.name}</span>
+           <span class="fsize">${fmtSize(f.size)} · ${f.lines.length} строк</span>
+           <button class="fremove" data-i="${i}" title="Убрать">✕</button>
+         </div>`).join('');
+      fileList.querySelectorAll('.fremove').forEach(b =>
+        b.addEventListener('click', e => { e.preventDefault(); files.splice(+b.dataset.i, 1); renderFileList(); updateStats(); runSearch(); }));
+      fileList.querySelectorAll('.fname').forEach(el => {
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', () => openViewer(files[+el.dataset.fview].name));
+      });
+    }
+    updateStats();
+  }
+  function updateStats(){
+    statFiles.textContent = files.length;
+    statLines.textContent = files.reduce((a, f) => a + f.lines.length, 0).toLocaleString('ru-RU');
+    const chars = files.reduce((a, f) => a + f.text.length, 0);
+    statChars.textContent = chars > 1000000 ? (chars / 1000000).toFixed(1) + 'M' : chars.toLocaleString('ru-RU');
+  }
+  function pushTextFile(name, size, text){
+    if (files.length >= MAX_FILES) return false;
+    if (files.some(x => x.name === name && x.size === size)) return true;
+    const t = String(text || '');
+    files.push({ name, size: size || t.length, text: t, lines: t.split('\n') });
+    return true;
+  }
+
+  function isProbablyTextName(name){
+    if (TEXT_EXT.test(name)) return true;
+    /* без расширения — всё равно пробуем как текст */
+    return !/\.(png|jpe?g|gif|webp|ico|bmp|svg|pdf|docx?|xlsx?|pptx?|zip|rar|7z|gz|bz2|xz|mp3|mp4|avi|mov|exe|dll|so|bin|wasm|woff2?|ttf|otf)$/i.test(name);
+  }
+
+  async function ingestZip(file){
+    if (typeof JSZip === 'undefined') {
+      note('Библиотека JSZip не загрузилась — ZIP недоступен (проверьте сеть)');
+      return 0;
+    }
+    let zip;
+    try {
+      zip = await JSZip.loadAsync(file);
+    } catch (e) {
+      note(`Не удалось открыть архив «${file.name}»: ${e.message || e}`);
+      return 0;
+    }
+    const entries = Object.keys(zip.files).filter(p => {
+      const e = zip.files[p];
+      return e && !e.dir && !SKIP_PATH.test(p) && isProbablyTextName(p);
+    });
+    if (!entries.length) {
+      note(`В «${file.name}» нет текстовых файлов для индекса`);
+      return 0;
+    }
+    let count = 0;
+    const limit = Math.min(entries.length, MAX_ARCHIVE_ENTRIES);
+    for (let i = 0; i < limit; i++) {
+      if (files.length >= MAX_FILES) {
+        note(`Достигнут лимит ${MAX_FILES} файлов в индексе`);
+        break;
+      }
+      const path = entries[i];
+      try {
+        const text = await zip.files[path].async('string');
+        const display = file.name + ' → ' + path;
+        if (pushTextFile(display, text.length, text)) count++;
+      } catch (_) { /* битый entry — пропускаем */ }
+    }
+    if (entries.length > MAX_ARCHIVE_ENTRIES) {
+      note(`Из «${file.name}» взято ${MAX_ARCHIVE_ENTRIES} из ${entries.length} текстовых файлов`);
+    } else if (count) {
+      note(`Из архива «${file.name}»: ${count} файл(ов)`);
+    }
+    return count;
+  }
+
+  async function ingestGz(file){
+    if (typeof DecompressionStream === 'undefined') {
+      note('Браузер не поддерживает DecompressionStream — .gz пропущен');
+      return 0;
+    }
+    try {
+      const ds = new DecompressionStream('gzip');
+      const stream = file.stream().pipeThrough(ds);
+      const buf = await new Response(stream).arrayBuffer();
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+      const base = file.name.replace(/\.gz$/i, '') || file.name;
+      return pushTextFile(base + ' (из .gz)', text.length, text) ? 1 : 0;
+    } catch (e) {
+      note(`Не удалось распаковать «${file.name}»: ${e.message || e}`);
+      return 0;
+    }
+  }
+
+  function ingestPlain(file){
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result);
+        resolve(pushTextFile(file.name, file.size, text) ? 1 : 0);
+      };
+      reader.onerror = () => resolve(0);
+      reader.readAsText(file);
+    });
+  }
+
+  async function addFiles(list){
+    let added = 0;
+    for (const f of list) {
+      if (files.length >= MAX_FILES) { note(`Максимум ${MAX_FILES} файлов в индексе`); break; }
+      if (f.size > MAX_SIZE) { note(`«${f.name}» больше 15 МБ — пропущен`); continue; }
+      const lower = (f.name || '').toLowerCase();
+      try {
+        if (lower.endsWith('.zip') || f.type === 'application/zip') {
+          added += await ingestZip(f);
+        } else if (lower.endsWith('.gz')) {
+          added += await ingestGz(f);
+        } else {
+          added += await ingestPlain(f);
+        }
+      } catch (e) {
+        note(`Ошибка при чтении «${f.name}»`);
+      }
+      renderFileList();
+    }
+    if (added) { renderFileList(); runSearch(); }
+    else renderFileList();
+  }
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => { addFiles(e.target.files); fileInput.value = ''; });
+  ['dragover', 'dragenter'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+  dropzone.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    mode = b.dataset.mode;
+    activePattern = null;
+    document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
+    runSearch();
+  }));
+
+  document.querySelectorAll('.chip-btn').forEach(b => b.addEventListener('click', () => {
+    const was = b.classList.contains('active');
+    document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
+    if (was) { activePattern = null; runSearch(); return; }
+    b.classList.add('active');
+    const p = PATTERNS[b.dataset.pattern];
+    if (!p) return;
+    activePattern = { name: p.name, src: p.src, sev: p.sev };
+    /* подсветка соответствующей важности */
+    if (sevFilter !== 'all' && sevFilter !== p.sev) {
+      sevFilter = 'all';
+      document.querySelectorAll('.sev-btn').forEach(s => s.classList.toggle('active', s.dataset.sev === 'all'));
+    }
+    runSearch();
+  }));
+
+  document.querySelectorAll('.sev-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.sev-btn').forEach(s => s.classList.remove('active'));
+    b.classList.add('active');
+    sevFilter = b.dataset.sev;
+    /* если выбран паттерн другой важности — сбросить паттерн, чтобы не путать */
+    if (sevFilter !== 'all' && activePattern && activePattern.sev !== sevFilter) {
+      activePattern = null;
+      document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
+    }
+    runSearch();
+  }));
+
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function buildRegex(){
+    let src = null, flags = 'g' + (optCase.checked ? '' : 'i');
+    const q = searchInput.value;
+    if (activePattern) {
+      src = activePattern.src;
+      flags += 'm';
+    } else if (q.trim()) {
+      if (mode === 'regex') {
+        src = q;
+      } else if (mode === 'word') {
+        src = '\\b' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b';
+      } else {
+        src = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+    } else if (sevFilter !== 'all') {
+      /* фильтр важности без текста и без критерия: все паттерны этой важности */
+      const parts = Object.values(PATTERNS).filter(p => p.sev === sevFilter).map(p => '(?:' + p.src + ')');
+      if (!parts.length) return null;
+      src = parts.join('|');
+      flags += 'm';
+    } else {
+      return null;
+    }
+    try { return new RegExp(src, flags); } catch (e) { return { error: String(e.message || e) }; }
+  }
+
+  function snippetAround(text, start, end, span){
+    if (!optCtx.checked) return { pre: '', mid: text.slice(start, end), post: '' };
+    const a = Math.max(0, start - span), b = Math.min(text.length, end + span);
+    return {
+      pre: (a > 0 ? '…' : '') + text.slice(a, start),
+      mid: text.slice(start, end),
+      post: text.slice(end, b) + (b < text.length ? '…' : '')
+    };
+  }
+
+  function runSearch(){
+    clearBtn.style.display = searchInput.value ? 'block' : 'none';
+    const rx = buildRegex();
+    if (!files.length) {
+      resultsEl.innerHTML = `<div class="results-empty"><div class="big">🔍</div>Загрузите файлы и выберите критерий (Email, IP, Локация, Кто это…) или введите свой запрос.</div>`;
+      statMatches.textContent = '0'; return;
+    }
+    if (!rx) {
+      resultsEl.innerHTML = `<div class="results-empty"><div class="big">📄</div>Индекс готов: ${files.length} файлов. Выберите критерий (Email · IP · Локация · Личность) или введите запрос.</div>`;
+      statMatches.textContent = '0'; return;
+    }
+    if (rx.error) {
+      resultsEl.innerHTML = `<div class="results-empty"><div class="big">⚠️</div>Ошибка regex: <code>${esc(rx.error)}</code></div>`;
+      statMatches.textContent = '0'; return;
+    }
+    lastRx = rx;
+    lastResults.clear();
+    const perFileLimit = Math.min(5000, +limitSel.value || 500);
+    let exRx = null;
+    const exSrc = excludeInput.value.trim();
+    if (exSrc) { try { exRx = new RegExp(exSrc, 'i'); } catch (_) {} }
+
+    const sev = activePattern ? activePattern.sev : (sevFilter !== 'all' ? sevFilter : null);
+    const markCls = sev === 'high' ? 'm-high' : '';
+    const sevBadge = activePattern
+      ? `<span class="result-sev ${activePattern.sev}">${activePattern.name} · ${SEV_RU[activePattern.sev]}</span>`
+      : (sevFilter !== 'all' ? `<span class="result-sev ${sevFilter}">${SEV_RU[sevFilter]}</span>` : '');
+    let total = 0, out = '';
+
+    for (const f of files) {
+      const hits = [];
+      let m;
+      rx.lastIndex = 0;
+      while ((m = rx.exec(f.text)) !== null && hits.length < perFileLimit) {
+        if (exRx && exRx.test(m[0])) { if (m[0].length === 0) rx.lastIndex++; continue; }
+        hits.push([m.index, m.index + m[0].length]);
+        if (m[0].length === 0) rx.lastIndex++;
+      }
+      if (!hits.length) continue;
+      total += hits.length;
+      lastResults.set(f.name, hits);
+      let histHtml = '';
+      {
+        const perLine = new Map();
+        let pos = 0;
+        for (let li = 0; li < f.lines.length && perLine.size < 400; li++) {
+          const lStart = pos, lEnd = pos + f.lines[li].length;
+          let c = 0;
+          for (const hs of hits) { if (hs[0] < lEnd && hs[1] > lStart) c++; }
+          if (c) perLine.set(li, c);
+          pos = lEnd + 1;
+        }
+        const maxC = Math.max(1, ...perLine.values());
+        histHtml = '<div class="hist" title="Плотность совпадений по строкам">' +
+          [...perLine.entries()].slice(0, 60).map(([li, c]) => `<i style="height:${4 + Math.round(c / maxC * 18)}px" title="строка ${li + 1}: ${c}"></i>`).join('') +
+          (perLine.size > 60 ? '<i class="more"></i>' : '') + '</div>';
+      }
+
+      const lines = f.lines;
+      const groupMode = optGroup.checked;
+      out += `<div class="result-item" style="border-left:3px solid var(--accent)">
+        <div class="result-head">
+          <span class="result-file" data-name="${esc(f.name)}">📄 ${esc(f.name)}</span>
+          <span class="result-loc">${hits.length} совп. · ${fmtSize(f.size)}</span>
+          ${sevBadge}
+        </div>
+        ${histHtml}`;
+
+      if (groupMode) {
+        const byLine = new Map();
+        let pos = 0;
+        for (let li = 0; li < lines.length; li++) {
+          const lStart = pos, lEnd = pos + lines[li].length;
+          for (const [s, e] of hits) {
+            if (s < lEnd && e > lStart) {
+              if (!byLine.has(li)) byLine.set(li, []);
+              byLine.get(li).push([Math.max(s, lStart) - lStart, Math.min(e, lEnd) - lStart]);
+            }
+          }
+          pos = lEnd + 1;
+        }
+        let shown = 0;
+        for (const [li, ranges] of byLine) {
+          if (shown >= 12) { out += `<div class="result-snippet" style="margin-top:.35rem;color:var(--text-muted)">… ещё ${byLine.size - 12} строк</div>`; break; }
+          const line = lines[li];
+          let html = '', off = 0;
+          ranges.sort((a, b) => a[0] - b[0]);
+          for (const [s, e] of ranges) {
+            html += esc(line.slice(off, s)) + `<mark class="${markCls}">${esc(line.slice(s, e))}</mark>`;
+            off = e;
+          }
+          html += esc(line.slice(off));
+          out += `<div class="result-snippet" style="margin-top:.35rem"><span style="color:#6f4c4c;user-select:none">L${li + 1}  </span>${html}</div>`;
+          shown++;
+        }
+      } else {
+        let shown = 0;
+        for (const [s, e] of hits) {
+          if (shown >= 10) { out += `<div class="result-snippet" style="margin-top:.35rem;color:var(--text-muted)">… ещё ${hits.length - 10}</div>`; break; }
+          const sn = snippetAround(f.text, s, e, ctxLen());
+          out += `<div class="result-snippet" style="margin-top:.35rem">${esc(sn.pre)}<mark class="${markCls}">${esc(sn.mid)}</mark>${esc(sn.post)}</div>`;
+          shown++;
+        }
+      }
+      out += '</div>';
+    }
+
+    statMatches.textContent = total.toLocaleString('ru-RU');
+    if (!total) {
+      resultsEl.innerHTML = `<div class="results-empty"><div class="big">🕳️</div>Совпадений не найдено.</div>`;
+    } else {
+      let label;
+      if (activePattern) label = `Критерий «${activePattern.name}» · ${SEV_RU[activePattern.sev]}`;
+      else if (sevFilter !== 'all') label = `Важность: ${SEV_RU[sevFilter]} (все критерии)`;
+      else if (mode === 'regex') label = `Regex /${esc(searchInput.value)}/`;
+      else label = `Запрос «${esc(searchInput.value)}»`;
+      resultsEl.innerHTML = `<div class="results-meta">Найдено <b>${total}</b> совпадений · ${label} · без учёта регистра: ${optCase.checked ? 'нет' : 'да'}</div>` + out;
+      bindResultClicks();
+      const qLabel = activePattern ? '⚑ ' + activePattern.name : (searchInput.value.trim() ? searchInput.value.trim() : null);
+      if (qLabel) pushHistory(qLabel);
+    }
+  }
+
+  let deb;
+  searchInput.addEventListener('input', () => {
+    if (activePattern) { activePattern = null; document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active')); }
+    clearTimeout(deb); deb = setTimeout(runSearch, 180);
+  });
+  clearBtn.addEventListener('click', () => { searchInput.value = ''; runSearch(); searchInput.focus(); });
+  [optCase, optCtx, optGroup].forEach(o => o.addEventListener('change', runSearch));
+
+  /* hotkey: "/" focuses search */
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && document.activeElement !== searchInput &&
+        !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+
+  /* ---------- v2: history ---------- */
+  function pushHistory(q){
+    if (!q) return;
+    const i = history.indexOf(q);
+    if (i >= 0) history.splice(i, 1);
+    history.unshift(q);
+    if (history.length > 8) history.pop();
+    historyChips.innerHTML = history.map(h => `<button class="hist-chip" title="Повторить запрос">${esc(h)}</button>`).join('');
+    historyChips.querySelectorAll('.hist-chip').forEach((c, idx) =>
+      c.addEventListener('click', () => applyHistory(history[idx])));
+  }
+  function applyHistory(q){
+    if (q.startsWith('⚡ ')) { scanAll(); return; }
+    if (q.startsWith('⚑ ')) {
+      const name = q.slice(2);
+      const btn = [...document.querySelectorAll('.chip-btn')].find(b => PATTERNS[b.dataset.pattern] && PATTERNS[b.dataset.pattern].name === name);
+      if (btn) { btn.click(); return; }
+    }
+    document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
+    activePattern = null;
+    searchInput.value = q;
+    runSearch();
+  }
+
+  /* ---------- v2: file viewer ---------- */
+  function bindResultClicks(){
+    resultsEl.querySelectorAll('.result-file').forEach(el => {
+      el.style.cursor = 'pointer';
+      el.title = 'Открыть файл с подсветкой';
+      el.addEventListener('click', () => openViewer(el.dataset.name));
+    });
+  }
+  function openViewer(name){
+    const f = files.find(x => x.name === name);
+    if (!f) return;
+    document.getElementById('fvName').textContent = name + ' · ' + fmtSize(f.size) + ' · ' + f.lines.length.toLocaleString('ru-RU') + ' строк';
+    const body = document.getElementById('fvBody');
+    const rx = (lastRx && lastRx.source.length < 600) ? lastRx : null;
+    const MAX_VIEW_LINES = 4000;
+    let html = '', total = 0;
+    const lim = Math.min(f.lines.length, MAX_VIEW_LINES);
+    for (let i = 0; i < lim; i++) {
+      const line = f.lines[i];
+      let inner;
+      if (rx) {
+        rx.lastIndex = 0;
+        let m, off = 0, parts = '';
+        while ((m = rx.exec(line)) !== null) {
+          parts += esc(line.slice(off, m.index)) + '<mark class="vm">' + esc(m[0]) + '</mark>';
+          off = m.index + m[0].length;
+          total++;
+          if (m[0].length === 0) rx.lastIndex++;
+        }
+        inner = parts + esc(line.slice(off));
+      } else inner = esc(line);
+      html += '<div class="vline"><span class="vnum">' + (i + 1) + '</span><span class="vtext">' + (inner || ' ') + '</span></div>';
+    }
+    if (f.lines.length > MAX_VIEW_LINES) html += '<div class="vline"><span class="vnum">…</span><span class="vtext">показано ' + MAX_VIEW_LINES.toLocaleString('ru-RU') + ' из ' + f.lines.length.toLocaleString('ru-RU') + ' строк</span></div>';
+    body.innerHTML = html;
+    viewerTotal = total; viewerIdx = 0;
+    updateViewerPos();
+    document.getElementById('fvOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (total) jumpViewer(0);
+  }
+  function updateViewerPos(){ document.getElementById('fvPos').textContent = viewerTotal ? (viewerIdx + 1) + ' / ' + viewerTotal : '0 / 0'; }
+  function jumpViewer(d){
+    if (!viewerTotal) return;
+    const ms = document.getElementById('fvBody').querySelectorAll('.vm');
+    viewerIdx = (((viewerIdx + d) % viewerTotal) + viewerTotal) % viewerTotal;
+    ms.forEach(x => x.classList.remove('cur'));
+    const el = ms[viewerIdx];
+    if (el) { el.classList.add('cur'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    updateViewerPos();
+  }
+  function closeViewer(){
+    document.getElementById('fvOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('fvClose').addEventListener('click', closeViewer);
+  document.getElementById('fvOverlay').addEventListener('click', e => { if (e.target.id === 'fvOverlay') closeViewer(); });
+  document.getElementById('fvPrev').addEventListener('click', () => jumpViewer(-1));
+  document.getElementById('fvNext').addEventListener('click', () => jumpViewer(1));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+
+  /* ---------- v2: full scan + risk dashboard ---------- */
+  function scanAll(){
+    if (!files.length) { note('Сначала загрузите файлы'); return; }
+    note('Сканирование всех критериев…');
+    setTimeout(() => {
+      const weights = { high: 10, medium: 4, low: 1, info: 0 };
+      const res = [];
+      const fileScores = new Map();
+      let totalScore = 0, grand = 0;
+      const ci = optCase.checked;
+      for (const key in PATTERNS) {
+        const p = PATTERNS[key];
+        let rx;
+        try { rx = new RegExp(p.src, 'gm' + (ci ? '' : 'i')); } catch (_) { continue; }
+        let count = 0;
+        const fileSet = new Set();
+        for (const f of files) {
+          rx.lastIndex = 0;
+          let m, fc = 0;
+          while ((m = rx.exec(f.text)) !== null && count < 50000) {
+            count++; fc++;
+            if (m[0].length === 0) rx.lastIndex++;
+          }
+          if (fc) {
+            fileSet.add(f.name);
+            fileScores.set(f.name, (fileScores.get(f.name) || 0) + fc * (weights[p.sev] || 0));
+          }
+        }
+        grand += count;
+        totalScore += count * (weights[p.sev] || 0);
+        res.push({ p, count, files: fileSet.size });
+      }
+      renderScanDashboard(res, totalScore, grand, fileScores);
+    }, 30);
+  }
+  function renderScanDashboard(res, totalScore, grand, fileScores){
+    const grade = totalScore > 200 ? 'D' : totalScore > 80 ? 'C' : totalScore > 20 ? 'B' : 'A';
+    const sevRu = { high: 'высокий', medium: 'средний', low: 'низкий', info: 'инфо' };
+    const shown = res.filter(r => r.count > 0).sort((a, b) => b.count - a.count);
+    let html = `<div class="results-meta">Полное сканирование: <b>${grand.toLocaleString('ru-RU')}</b> совпадений · индекс риска <b>${totalScore}</b> → оценка <b>${grade}</b></div><div class="scan-grid">`;
+    html += shown.map(r => `<div class="scan-card"><div class="n">${r.count.toLocaleString('ru-RU')}</div><div class="t">${r.p.name} · <span class="result-sev ${r.p.sev}" style="font-size:.62rem">${sevRu[r.p.sev]}</span></div><div class="t">${r.files} файл(ов)</div></div>`).join('');
+    if (!shown.length) html += '<div class="results-empty" style="grid-column:1/-1">Совпадений не найдено.</div>';
+    html += '</div>';
+    const top = [...fileScores.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (top.length) html += `<div class="risk-line">Топ файлов по риску: ${top.map(([n, s]) => '<b>' + esc(n) + '</b> (' + s + ')').join(' · ')}</div>`;
+    resultsEl.innerHTML = html;
+    statMatches.textContent = grand.toLocaleString('ru-RU');
+    lastScan = {
+      at: new Date().toISOString(),
+      totalScore, grade, grand,
+      results: res.map(r => ({ name: r.p.name, severity: r.p.sev, count: r.count, files: r.files })),
+      topFiles: top.map(([n, s]) => ({ file: n, score: s }))
+    };
+    pushHistory('⚡ Полное сканирование');
+  }
+
+  /* ---------- v2: export / copy ---------- */
+  function download(name, text, type){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function exportJSON(){
+    if (!lastScan && !lastResults.size) { note('Нет данных для экспорта — сначала выполните поиск или сканирование'); return; }
+    const data = {
+      tool: 'Faktasin v2',
+      exportedAt: new Date().toISOString(),
+      files: files.map(f => ({ name: f.name, size: f.size, lines: f.lines.length })),
+      scan: lastScan || null,
+      queryResults: [...lastResults.entries()].map(([name, hits]) => ({ file: name, matches: hits.length }))
+    };
+    download('faktasin-report.json', JSON.stringify(data, null, 2), 'application/json');
+    note('JSON-отчёт скачан');
+  }
+  function exportCSV(){
+    if (!lastScan) { note('Сначала запустите «Сканировать все критерии»'); return; }
+    const rows = [['pattern', 'severity', 'matches', 'files']]
+      .concat(lastScan.results.map(r => [r.name, r.severity, r.count, r.files]));
+    download('faktasin-scan.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+    note('CSV скачан');
+  }
+  function copyResults(){
+    if (!lastResults.size && !lastScan) { note('Нет результатов для копирования'); return; }
+    let txt = 'Faktasin — результаты поиска\n\n';
+    if (lastScan) {
+      txt += 'Полное сканирование: оценка ' + lastScan.grade + ', индекс риска ' + lastScan.totalScore + '\n' +
+        lastScan.results.filter(r => r.count > 0).map(r => '- ' + r.name + ' (' + r.severity + '): ' + r.count).join('\n') + '\n\n';
+    }
+    for (const [name, hits] of lastResults) {
+      const f = files.find(x => x.name === name);
+      txt += '=== ' + name + ' (' + hits.length + ') ===\n';
+      hits.slice(0, 10).forEach(([s, e]) => {
+        const sn = snippetAround(f.text, s, e, ctxLen());
+        txt += '  …' + sn.pre + '【' + sn.mid + '】' + sn.post + '…\n';
+      });
+      txt += '\n';
+    }
+    navigator.clipboard.writeText(txt).then(() => note('Результаты скопированы в буфер обмена'));
+  }
+
+  /* ---------- v2: wire new controls ---------- */
+  excludeInput.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(runSearch, 180); });
+  ctxRange.addEventListener('input', () => { ctxVal.textContent = ctxRange.value; runSearch(); });
+  limitSel.addEventListener('change', runSearch);
+  document.getElementById('btnScanAll').addEventListener('click', scanAll);
+  document.getElementById('btnExportJson').addEventListener('click', exportJSON);
+  document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+  document.getElementById('btnCopyResults').addEventListener('click', copyResults);
+
+  renderFileList(); updateStats();
+})();
+</script>
+
+<script>
+/* ================= DEMO SIMULATION ================= */
+(function(){
+  const SITES = ['GitHub','GitLab','Habr','Dev.to','Medium','Steam','Keybase','About.me','Linktree','Reddit','Pinterest','Dribbble','Behance','SoundCloud','Last.fm','Chess.com','Lichess','Kaggle','CodePen','Replit'];
+  const TR = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+  const translit = s => s.toLowerCase().split('').map(c => TR[c] || c).join('');
+  function makeVariants(name){
+    const parts = name.trim().split(/[\s._\-]+/).map(p => translit(p).replace(/[^a-z0-9]/g, '')).filter(Boolean);
+    const out = [];
+    const add = x => { if (x.length >= 3 && x.length <= 40 && !out.includes(x)) out.push(x); };
+    if (parts.length >= 2) {
+      const [a, b] = [parts[0], parts[parts.length - 1]];
+      [a + b, a + '.' + b, a + '_' + b, a[0] + b, b + a, a + b[0]].forEach(add);
+    } else if (parts[0]) add(parts[0]);
+    return out.slice(0, 6);
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => s.replace(/</g, '&lt;');
+  function logLine(el, html){ el.innerHTML += html + '\n'; el.scrollTop = el.scrollHeight; }
+  function hash(s){ let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0; return Math.abs(h); }
+
+  document.getElementById('demoForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const auth = document.getElementById('demoAuth').value.trim();
+    const user = document.getElementById('demoUser').value.trim();
+    const email = document.getElementById('demoEmail').value.trim();
+    const name = document.getElementById('demoName').value.trim();
+    const log = document.getElementById('demoLog');
+    const dprog = document.getElementById('demoProgressBar');
+    const prog = p => { if (dprog) dprog.style.width = Math.round(p * 100) + '%'; };
+    const findingsEl = document.getElementById('demoFindings');
+    const btn = document.getElementById('demoRun');
+
+    if (auth.length < 8) { log.innerHTML = '<span class="err">Ошибка: --authorized должен быть не короче 8 символов</span>'; return; }
+    if (!user && !email && !name) { log.innerHTML = '<span class="err">Укажите username, email или name</span>'; return; }
+
+    btn.disabled = true; log.innerHTML = ''; findingsEl.innerHTML = '';
+    window.__setStep(0); prog(0/6);
+    logLine(log, `<span class="ok">[auth]</span> основание: ${esc(auth)}`);
+    await sleep(400); window.__setStep(1); prog(1/6);
+
+    const candidates = [];
+    if (user) candidates.push({ nick: user, origin: 'основной' });
+    if (name) {
+      const vars = makeVariants(name);
+      logLine(log, `<span class="info">[name]</span> варианты из «${esc(name)}»: ${vars.join(', ') || '—'}`);
+      vars.forEach(v => { if (!candidates.some(c => c.nick.toLowerCase() === v)) candidates.push({ nick: v, origin: 'вариант из имени' }); });
+    }
+    if (email) {
+      const local = email.split('@')[0];
+      if (/^[\w.\-]{3,40}$/.test(local) && !candidates.some(c => c.nick.toLowerCase() === local.toLowerCase())) {
+        candidates.push({ nick: local, origin: 'локальная часть email' });
+      }
+      logLine(log, `<span class="info">[email]</span> ${esc(email)}`);
+    }
+    await sleep(500); window.__setStep(2); prog(2/6);
+
+    logLine(log, `<span class="info">[username]</span> калибровка: контрольный ник на ${SITES.length} сайтах...`);
+    await sleep(700);
+    const badCount = 1 + (hash(auth) % 3);
+    const badSites = SITES.slice(0, badCount);
+    logLine(log, `<span class="warn">[calibrate]</span> исключены как ненадёжные: ${badSites.join(', ')}`);
+    const goodSites = SITES.filter(s => !badSites.includes(s));
+    await sleep(400); window.__setStep(3); prog(3/6);
+
+    const findings = [{ sev: 'info', title: `Проверено сайтов: ${goodSites.length}`, detail: badSites.length ? `Исключены: ${badSites.join(', ')}` : '', advice: '' }];
+    for (const c of candidates.slice(0, 4)) {
+      logLine(log, `<span class="info">[username]</span> '${esc(c.nick)}' (${c.origin})...`);
+      await sleep(350);
+      const h = hash(c.nick + auth);
+      const foundCount = h % 7;
+      const found = [];
+      for (let i = 0; i < foundCount; i++) found.push(goodSites[(h + i * 3) % goodSites.length]);
+      const unique = [...new Set(found)];
+      if (unique.length) {
+        const sev = c.origin === 'основной' && unique.length >= 5 ? 'medium' : 'low';
+        logLine(log, `<span class="ok">  найдено на ${unique.length} сайтах:</span> ${unique.join(', ')}`);
+        findings.push({ sev, title: `Ник '${c.nick}' (${c.origin}): найден на ${unique.length} сайтах`, detail: unique.map(s => `${s}: https://example.com/${c.nick}`).join('; '), advice: 'Разделить никнеймы; удалить неиспользуемые аккаунты; проверить приватность.' });
+      } else {
+        logLine(log, `<span class="muted">  совпадений нет</span>`);
+        findings.push({ sev: 'info', title: `Ник '${c.nick}' (${c.origin}): совпадений нет`, detail: '', advice: '' });
+      }
+    }
+    findings.push({ sev: 'info', title: 'Ограничение метода', detail: 'Совпадение ника не доказывает принадлежность аккаунта: нужна ручная проверка.', advice: '' });
+    await sleep(300); window.__setStep(4); prog(4/6);
+
+    if (email) {
+      logLine(log, `<span class="info">[email]</span> проверка Gravatar / утечек (симуляция)...`);
+      await sleep(400);
+      const eh = hash(email);
+      if (eh % 3 === 0) {
+        findings.push({ sev: 'medium', title: 'Адрес найден в утечках: 2 (симуляция)', detail: 'ExampleBreach1, ExampleBreach2', advice: 'Сменить пароли, включить 2FA, уникальные пароли.' });
+        logLine(log, `<span class="warn">  симуляция: 2 утечки</span>`);
+      } else {
+        findings.push({ sev: 'info', title: 'В известных утечках адрес не найден (симуляция)', detail: '', advice: '' });
+        logLine(log, `<span class="ok">  симуляция: утечек нет</span>`);
+      }
+      if (user && user.toLowerCase() === email.split('@')[0].toLowerCase()) {
+        findings.push({ sev: 'medium', title: 'Никнейм совпадает с локальной частью email', detail: 'Любой, кто знает адрес, может найти профили (и наоборот).', advice: 'Использовать для почты и профилей разные имена.' });
+      }
+    }
+    await sleep(300); window.__setStep(5); prog(5/6);
+
+    const weights = { high: 10, medium: 4, low: 1, info: 0 };
+    let points = 0;
+    findings.forEach(f => { points += weights[f.sev] || 0; });
+    let grade = 'A';
+    if (points > 20) grade = 'D'; else if (points > 10) grade = 'C'; else if (points > 3) grade = 'B';
+    logLine(log, `<span class="ok">[score]</span> баллов риска: ${points} → оценка <strong>${grade}</strong>`);
+    await sleep(300); window.__setStep(6); prog(6/6);
+    logLine(log, `<span class="ok">[report]</span> симуляция завершена (реальный отчёт: report.html + report.json)`);
+
+    const sevRu = { high: 'высокий', medium: 'средний', low: 'низкий', info: 'инфо' };
+    findingsEl.innerHTML = `<h3 style="margin:1.2rem 0 .5rem;font-size:1.05rem;font-family:var(--font-display)">Находки (симуляция) · оценка ${grade} (${points} баллов)</h3>` +
+      findings.map(f => `
+        <div class="finding ${f.sev}">
+          <span class="tag">${sevRu[f.sev]}</span>
+          <b>${esc(f.title)}</b>
+          ${f.detail ? `<div style="margin-top:4px;font-size:.85rem;color:var(--text-muted)">${esc(f.detail)}</div>` : ''}
+          ${f.advice ? `<div class="adv">Что сделать: ${f.advice}</div>` : ''}
+        </div>`).join('');
+    btn.disabled = false;
+  });
+})();
+</script>
+<script>
+function note(t){const d=document.createElement('div');d.textContent=t;d.setAttribute('role','status');
+d.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99;padding:12px 16px;border-radius:14px;background:rgba(18,18,20,.92);color:#f4f4f5;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(12px)';
+document.body.appendChild(d);setTimeout(()=>d.remove(),3500);}
+</script>
+<script>
+(function(){
+  let raf = null;
+  document.addEventListener('mousemove', e => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      const el = document.getElementById('spotlight');
+      if (el) { el.style.setProperty('--mx', e.clientX + 'px'); el.style.setProperty('--my', e.clientY + 'px'); }
+      raf = null;
+    });
+  }, { passive: true });
+})();
+</script>
+<script>
+(function(){
+  const root = document.documentElement;
+  const saved = localStorage.getItem('fk-theme');
+  if (saved) root.setAttribute('data-theme', saved);
+  const b = document.getElementById('themeToggle');
+  if (b) b.addEventListener('click', () => {
+    const t = root.getAttribute('data-theme') === 'violet' ? '' : 'violet';
+    if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+    try { localStorage.setItem('fk-theme', t); } catch (_) {}
+    b.textContent = t ? '◑' : '◐';
+  });
+  if (b && saved === 'violet') b.textContent = '◑';
+})();
+</script>
 </body>
 </html>
