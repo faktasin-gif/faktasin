@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Prata&display=swap" rel="stylesheet" />
 <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+<link rel="manifest" href="./manifest.webmanifest" />
 <script type="importmap">
 {
   "imports": {
@@ -32,66 +33,61 @@
   </nav>
 </header>
 <main id="top">
-  <section class="hero">
-    <div class="hero-stage" data-stage></div>
-    <div class="hero-shade"></div>
-    <div class="hero-copy">
+  <section class="unit" id="files">
+    <div class="stage-wrap">
+      <div class="stage" data-stage tabindex="0" role="application" aria-label="Чёрный мрамор. Поверните камень и нажмите грань, чтобы выбрать след."></div>
+      <div class="plinth glass">
+        <div class="plinth-copy">
+          <p class="kicker" id="ribKicker">Камень</p>
+          <p class="plinth-title" id="ribLabel">Чёрный мрамор</p>
+          <p class="quiet" id="ribHint">Поверните камень. Нажмите грань — включится след.</p>
+        </div>
+        <div class="plinth-grade" id="plinthGrade" aria-live="polite">—</div>
+      </div>
+    </div>
+    <div class="slab glass" id="drop">
       <h1 class="display">Faktasin</h1>
       <p class="subhead">Аудит цифрового следа</p>
       <div class="rule"></div>
       <p class="lead">Что видно из открытых источников — и что стоит закрыть. Файлы не уходят с этого устройства.</p>
       <p class="fine"><span class="mark" aria-hidden="true"></span> Open Source · Локально в браузере</p>
-      <div class="actions">
-        <a class="btn btn-solid" href="#files">Поиск по файлам</a>
-        <a class="btn btn-glass" href="#demo">Симуляция аудита</a>
+      <div class="search-head">
+        <div>
+          <strong>Откройте документы</strong>
+          <p class="quiet">txt, md, csv, json, html, log, zip · до 15 МБ</p>
+        </div>
+        <div class="actions" style="margin-top:0">
+          <button class="btn btn-solid" id="pick" type="button">Выбрать</button>
+          <button class="btn btn-glass" id="sample" type="button">Пример</button>
+        </div>
+        <input id="fileInput" hidden type="file" multiple accept=".txt,.md,.csv,.json,.html,.log,.zip,.xml" />
       </div>
-    </div>
-  </section>
-
-  <section class="section" id="files">
-    <div class="wrap">
-      <p class="kicker">01 · Индекс</p>
-      <h2>Поиск по файлам</h2>
-      <p class="section-lead">Текст, слово, регулярное выражение или готовый след. Считается здесь: ни запрос, ни файл не уходят на сервер.</p>
-      <div class="panel glass" id="drop">
-        <div class="search-head">
-          <div>
-            <strong>Откройте документы</strong>
-            <p class="quiet">txt, md, csv, json, html, log, zip · до 15 МБ</p>
-          </div>
-          <div class="actions" style="margin-top:0">
-            <button class="btn btn-solid" id="pick" type="button">Выбрать</button>
-            <button class="btn btn-glass" id="sample" type="button">Пример</button>
-          </div>
-          <input id="fileInput" hidden type="file" multiple accept=".txt,.md,.csv,.json,.html,.log,.zip,.xml" />
+      <div class="files" id="fileList"></div>
+      <label class="quiet" for="q">Запрос</label>
+      <input class="field" id="q" placeholder="Строка или выражение" />
+      <div class="tool-row">
+        <div class="seg">
+          <button type="button" data-mode="text" data-on="true">Текст</button>
+          <button type="button" data-mode="word">Слово</button>
+          <button type="button" data-mode="regex">Выражение</button>
         </div>
-        <div class="files" id="fileList"></div>
-        <label class="quiet" for="q">Запрос</label>
-        <input class="field" id="q" placeholder="Строка или выражение" />
-        <div class="tool-row">
-          <div class="seg">
-            <button type="button" data-mode="text" data-on="true">Текст</button>
-            <button type="button" data-mode="word">Слово</button>
-            <button type="button" data-mode="regex">Выражение</button>
-          </div>
-        </div>
-        <div class="chips" style="margin-top:12px">
-          <button class="chip" type="button" data-pattern="email">Почта</button>
-          <button class="chip" type="button" data-pattern="phone">Телефон</button>
-          <button class="chip" type="button" data-pattern="ip">IP</button>
-          <button class="chip" type="button" data-pattern="location">Локация</button>
-          <button class="chip" type="button" data-pattern="identity">Личность</button>
-          <button class="chip" type="button" data-pattern="url">Ссылки</button>
-          <button class="chip" type="button" data-pattern="nick">Ники</button>
-          <button class="chip" type="button" data-pattern="date">Даты</button>
-        </div>
-        <div class="tool-row">
-          <button class="btn btn-glass" id="scan" type="button">Собрать следы</button>
-          <button class="btn btn-glass" id="clear" type="button">Очистить</button>
-        </div>
-        <p class="quiet" style="margin-top:14px"><span id="stats">0 файлов · 0 строк</span> · <span id="matchStat">0 совпадений</span> · <span id="note">Индекс пуст. Пример вымышленный.</span></p>
-        <div class="results" id="results"></div>
       </div>
+      <div class="chips" style="margin-top:12px">
+        <button class="chip" type="button" data-pattern="email">Почта</button>
+        <button class="chip" type="button" data-pattern="phone">Телефон</button>
+        <button class="chip" type="button" data-pattern="ip">IP</button>
+        <button class="chip" type="button" data-pattern="location">Локация</button>
+        <button class="chip" type="button" data-pattern="identity">Личность</button>
+        <button class="chip" type="button" data-pattern="url">Ссылки</button>
+        <button class="chip" type="button" data-pattern="nick">Ники</button>
+        <button class="chip" type="button" data-pattern="date">Даты</button>
+      </div>
+      <div class="tool-row">
+        <button class="btn btn-glass" id="scan" type="button">Собрать следы</button>
+        <button class="btn btn-glass" id="clear" type="button">Очистить</button>
+      </div>
+      <p class="quiet" style="margin-top:14px"><span id="stats">0 файлов · 0 строк</span> · <span id="matchStat">0 совпадений</span> · <span id="note">Индекс пуст. Пример вымышленный.</span></p>
+      <div class="results" id="results"></div>
     </div>
   </section>
 

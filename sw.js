@@ -1,15 +1,14 @@
-/* Faktasin · sw.js — offline-first service worker (кэш статичных ресурсов) */
+/* Faktasin · sw.js — offline-first, сеть важнее кэша */
 'use strict';
 
-const CACHE = 'faktasin-v2';
+const CACHE = 'faktasin-v5';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css',
-  './js/core.js',
-  './js/search.js',
-  './js/demo.js',
-  './js/main.js',
+  './css/atelier.css',
+  './js/atelier.js',
+  './js/marble-data.js',
+  './favicon.svg',
   './manifest.webmanifest',
 ];
 
@@ -25,7 +24,6 @@ self.addEventListener('activate', e => {
   );
 });
 
-// network-first с фолбэком в кэш (чтобы обновления подхватывались, а офлайн работал)
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
