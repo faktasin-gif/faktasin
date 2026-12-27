@@ -4,484 +4,163 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Faktasin — Аудит цифрового следа</title>
-<meta name="description" content="Локальный поиск по файлам и аудит цифрового следа. Всё в браузере, файлы никуда не отправляются. Open Source." />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-:root {
-  --bg: #050505;
-  --bg-2: #0a0a0a;
-  --panel: rgba(255,255,255,0.03);
-  --border: rgba(255,255,255,0.08);
-  --text: #f0f0f0;
-  --muted: #8a8a92;
-  --accent: #ffffff;
-  --radius: 16px;
-  --font: "Inter", system-ui, -apple-system, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body {
-  font-family: var(--font);
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.6;
-  min-height: 100vh;
-}
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse 70% 40% at 50% -10%, rgba(255,255,255,0.025), transparent);
-  pointer-events: none;
-}
-a { color: var(--accent); text-decoration: none; }
-a:hover { opacity: 0.75; }
-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: rgba(5,5,5,0.8);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-}
-.nav {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0.75rem 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-.logo {
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.logo-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(145deg, #fff 0%, #c8c8c8 100%);
-  display: grid;
-  place-items: center;
-}
-.nav-links {
-  display: flex;
-  gap: 0.15rem;
-  list-style: none;
-  margin-left: auto;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-.nav-links a {
-  color: var(--muted);
-  padding: 0.4rem 0.75rem;
-  border-radius: 8px;
-  transition: all 0.15s;
-}
-.nav-links a:hover, .nav-links a.active {
-  color: var(--text);
-  background: rgba(255,255,255,0.05);
-}
-#burger {
-  display: none;
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text);
-  width: 36px;
-  height: 36px;
-  cursor: pointer;
-}
-.hero {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 5rem 1.25rem 3rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3rem;
-  align-items: center;
-  min-height: 70vh;
-}
-.hero-content h1 {
-  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin-bottom: 1rem;
-}
-.hero-content .lead {
-  font-size: 1.05rem;
-  color: var(--muted);
-  max-width: 48ch;
-  margin-bottom: 1.75rem;
-}
-.hero-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.7rem 1.3rem;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.btn-primary { background: #fff; color: #050505; }
-.btn-primary:hover { transform: translateY(-1px); }
-.btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
-.btn-ghost:hover { background: rgba(255,255,255,0.04); }
-.hero-visual {
-  height: 420px;
-  background: url("./assets/abstract.jpg") center/cover no-repeat;
-  border-radius: 24px;
-  opacity: 0.9;
-}
-section {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 3.5rem 1.25rem;
-}
-.section-header { margin-bottom: 1.75rem; }
-.section-header h2 {
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.4rem;
-}
-.section-header p { color: var(--muted); font-size: 0.95rem; max-width: 60ch; }
-.search-shell, .panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-@media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; padding-top: 3rem; }
-  .hero-visual { height: 240px; order: -1; }
-  #burger { display: grid; place-items: center; }
-  .nav-links {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: rgba(5,5,5,0.96);
-    flex-direction: column;
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--border);
+<meta name="description" content="Локальный поиск по файлам и аудит цифрового следа. Всё считается в браузере, файлы никуда не отправляются." />
+<meta name="theme-color" content="#050505" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Prata&display=swap" rel="stylesheet" />
+<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
   }
-  .nav-links.open { display: flex; }
 }
-</style>
+</script>
+<link rel="stylesheet" href="./css/atelier.css" />
 </head>
 <body>
-<div id="progressBar" style="position:fixed;top:0;left:0;height:2px;width:0;z-index:200;background:#fff;"></div>
-
-<header>
-  <nav class="nav">
-    <a href="#" class="logo">
-      <span class="logo-mark">
-        <svg viewBox="0 0 100 100" width="16" height="16" fill="none" stroke="#050505" stroke-width="8" stroke-linecap="round">
-          <circle cx="50" cy="50" r="36"/><path d="M38 78 L42 22 M40 38 L78 34 M22 58 L70 54" stroke-width="7"/>
-        </svg>
-      </span>
-      Faktasin
-    </a>
-    <button id="burger" aria-label="Меню">☰</button>
-    <ul class="nav-links" id="navLinks">
-      <li><a href="#files">Поиск</a></li>
-      <li><a href="#process">Процесс</a></li>
-      <li><a href="#demo">Демо</a></li>
-      <li><a href="#ethics">Этика</a></li>
-    </ul>
+<header class="nav">
+  <a class="brand" href="#top"><span class="mark" aria-hidden="true"></span>Faktasin</a>
+  <nav class="nav-links" aria-label="Разделы">
+    <a href="#files">Поиск</a>
+    <a href="#process">Процесс</a>
+    <a href="#demo">Симуляция</a>
+    <a href="#ethics">Этика</a>
+    <a href="https://github.com/faktasin-gif/faktasin">GitHub</a>
   </nav>
 </header>
-
-<main>
+<main id="top">
   <section class="hero">
-    <div class="hero-content">
-      <h1>Аудит цифрового следа</h1>
-      <p class="lead">
-        Локальный поиск по файлам и симуляция аудита. Файлы не покидают браузер.
-        Только с согласия владельца. Open Source.
-      </p>
-      <div class="hero-actions">
-        <a href="#files" class="btn btn-primary">Поиск по файлам</a>
-        <a href="#demo" class="btn btn-ghost">Демо</a>
+    <div class="hero-stage" data-stage></div>
+    <div class="hero-shade"></div>
+    <div class="hero-copy">
+      <h1 class="display">Faktasin</h1>
+      <p class="subhead">Аудит цифрового следа</p>
+      <div class="rule"></div>
+      <p class="lead">Что видно из открытых источников — и что стоит закрыть. Файлы не уходят с этого устройства.</p>
+      <p class="fine"><span class="mark" aria-hidden="true"></span> Open Source · Локально в браузере</p>
+      <div class="actions">
+        <a class="btn btn-solid" href="#files">Поиск по файлам</a>
+        <a class="btn btn-glass" href="#demo">Симуляция аудита</a>
       </div>
     </div>
-    <div class="hero-visual"></div>
   </section>
 
-  <section id="files">
-    <div class="section-header">
+  <section class="section" id="files">
+    <div class="wrap">
+      <p class="kicker">01 · Индекс</p>
       <h2>Поиск по файлам</h2>
-      <p>Загрузите файлы — поиск выполняется полностью в браузере. Ничего не отправляется на сервер.</p>
-    </div>
-    <div class="search-shell">
-      <div style="padding:1.25rem;border-bottom:1px solid var(--border);display:flex;gap:1rem;flex-wrap:wrap;">
-        <label class="dropzone" id="dropzone" style="flex:1;min-height:100px;border:1.5px dashed var(--border);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);padding:1rem;">
-          <span style="font-weight:600;color:var(--text);">Перетащите файлы или кликните</span>
-          <span style="font-size:0.8rem;">txt · md · csv · json · html · log · zip · до 15 МБ</span>
-          <input type="file" id="fileInput" multiple accept=".txt,.md,.csv,.json,.html,.htm,.log,.xml,.yml,.yaml,.ini,.cfg,.py,.js,.ts,.css,.zip,.gz,.tsv,.sql,.env,.conf" style="display:none" />
-        </label>
-        <div class="file-list" id="fileList" style="flex:1.2;max-height:140px;overflow:auto;">
-          <div style="color:var(--muted);font-size:0.85rem;padding:1rem;text-align:center;">Файлы не загружены</div>
+      <p class="section-lead">Текст, слово, регулярное выражение или готовый след. Считается здесь: ни запрос, ни файл не уходят на сервер.</p>
+      <div class="panel glass" id="drop">
+        <div class="search-head">
+          <div>
+            <strong>Откройте документы</strong>
+            <p class="quiet">txt, md, csv, json, html, log, zip · до 15 МБ</p>
+          </div>
+          <div class="actions" style="margin-top:0">
+            <button class="btn btn-solid" id="pick" type="button">Выбрать</button>
+            <button class="btn btn-glass" id="sample" type="button">Пример</button>
+          </div>
+          <input id="fileInput" hidden type="file" multiple accept=".txt,.md,.csv,.json,.html,.log,.zip,.xml" />
         </div>
+        <div class="files" id="fileList"></div>
+        <label class="quiet" for="q">Запрос</label>
+        <input class="field" id="q" placeholder="Строка или выражение" />
+        <div class="tool-row">
+          <div class="seg">
+            <button type="button" data-mode="text" data-on="true">Текст</button>
+            <button type="button" data-mode="word">Слово</button>
+            <button type="button" data-mode="regex">Выражение</button>
+          </div>
+        </div>
+        <div class="chips" style="margin-top:12px">
+          <button class="chip" type="button" data-pattern="email">Почта</button>
+          <button class="chip" type="button" data-pattern="phone">Телефон</button>
+          <button class="chip" type="button" data-pattern="ip">IP</button>
+          <button class="chip" type="button" data-pattern="location">Локация</button>
+          <button class="chip" type="button" data-pattern="identity">Личность</button>
+          <button class="chip" type="button" data-pattern="url">Ссылки</button>
+          <button class="chip" type="button" data-pattern="nick">Ники</button>
+          <button class="chip" type="button" data-pattern="date">Даты</button>
+        </div>
+        <div class="tool-row">
+          <button class="btn btn-glass" id="scan" type="button">Собрать следы</button>
+          <button class="btn btn-glass" id="clear" type="button">Очистить</button>
+        </div>
+        <p class="quiet" style="margin-top:14px"><span id="stats">0 файлов · 0 строк</span> · <span id="matchStat">0 совпадений</span> · <span id="note">Индекс пуст. Пример вымышленный.</span></p>
+        <div class="results" id="results"></div>
       </div>
-      <div style="padding:1rem 1.25rem;">
-        <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;">
-          <input type="text" id="searchInput" placeholder="Поиск… ( / )" style="flex:1;height:42px;padding:0 0.9rem;border:1px solid var(--border);border-radius:10px;background:var(--bg-2);color:var(--text);outline:none;" />
-          <button class="btn btn-ghost" id="clearSearch" style="padding:0 1rem;">✕</button>
-        </div>
-        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-          <button class="chip-btn" data-pattern="email" style="padding:0.35rem 0.7rem;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font-size:0.75rem;cursor:pointer;">Email</button>
-          <button class="chip-btn" data-pattern="ip" style="padding:0.35rem 0.7rem;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font-size:0.75rem;cursor:pointer;">IP</button>
-          <button class="chip-btn" data-pattern="location" style="padding:0.35rem 0.7rem;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font-size:0.75rem;cursor:pointer;">Локация</button>
-          <button class="chip-btn" data-pattern="phone" style="padding:0.35rem 0.7rem;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font-size:0.75rem;cursor:pointer;">Телефон</button>
-        </div>
-        <div id="searchResults" style="min-height:80px;color:var(--muted);font-size:0.9rem;padding:0.5rem 0;">Загрузите файлы и введите запрос.</div>
-        <div style="display:flex;gap:1.5rem;margin-top:1rem;font-size:0.75rem;color:var(--muted);border-top:1px solid var(--border);padding-top:0.75rem;">
-          <span>Файлов: <b id="statFiles" style="color:var(--text)">0</b></span>
-          <span>Строк: <b id="statLines" style="color:var(--text)">0</b></span>
-          <span>Совпадений: <b id="statMatches" style="color:var(--text)">0</b></span>
-        </div>
+    </div>
+  </section>
+
+  <section class="section" id="process">
+    <div class="wrap">
+      <p class="kicker">02 · Метод</p>
+      <h2>Семь тихих шагов</h2>
+      <p class="section-lead">Так устроен аудит. На этой странице сеть не вызывается.</p>
+      <div class="steps">
+        <article class="step glass"><span class="num">01</span><div><h3>Согласие</h3><p>Без основания проверка не начинается.</p></div></article>
+        <article class="step glass"><span class="num">02</span><div><h3>Вход</h3><p>Ник, имя, почта или домен.</p></div></article>
+        <article class="step glass"><span class="num">03</span><div><h3>Калибровка</h3><p>Контрольный ник отсекает площадки, которые врут.</p></div></article>
+        <article class="step glass"><span class="num">04</span><div><h3>Пробы</h3><p>Совпадение ника — ещё не доказательство.</p></div></article>
+        <article class="step glass"><span class="num">05</span><div><h3>Модули</h3><p>Почта, домен и корреляция с ником.</p></div></article>
+        <article class="step glass"><span class="num">06</span><div><h3>Оценка</h3><p>Буква A–D описывает этот набор, не человека.</p></div></article>
+        <article class="step glass"><span class="num">07</span><div><h3>Отчёт</h3><p>Остаётся у вас. Сайт его никуда не отправляет.</p></div></article>
       </div>
     </div>
   </section>
 
-  <section id="process">
-    <div class="section-header">
-      <h2>Процесс аудита</h2>
-      <p>Семь шагов. Без согласия проверка не стартует.</p>
-    </div>
-    <div class="panel" style="padding:1.5rem;">
-      <p style="color:var(--muted);">Полная документация процесса и CLI — в исходном коде. Здесь работает локальная симуляция.</p>
+  <section class="section" id="modes">
+    <div class="wrap">
+      <p class="kicker">03 · Режимы</p>
+      <h2>Один след, пять входов</h2>
+      <div class="modes">
+        <div class="mode-row glass"><strong>username</strong><p>Площадки и калибровка. Глубже — своим списком.</p></div>
+        <div class="mode-row glass"><strong>name</strong><p>Из ФИО собираются латинские варианты ника.</p></div>
+        <div class="mode-row glass"><strong>email</strong><p>Локальная часть и совпадение с ником.</p></div>
+        <div class="mode-row glass"><strong>domain</strong><p>SPF, DMARC, сертификаты, защитные заголовки.</p></div>
+        <div class="mode-row glass"><strong>files</strong><p>Эта страница. Ваши файлы и ваш браузер.</p></div>
+      </div>
     </div>
   </section>
 
-  <section id="demo">
-    <div class="section-header">
-      <h2>Демо-симуляция</h2>
-      <p>Без реальных сетевых запросов. Показывает, как выглядит процесс.</p>
+  <section class="section" id="demo">
+    <div class="wrap">
+      <p class="kicker">04 · Иллюстрация</p>
+      <h2>Ход аудита, без сети</h2>
+      <form class="panel glass demo-grid" id="demoForm">
+        <label>Основание<input class="field" id="basis" required minlength="8" placeholder="Иванов И., самопроверка" /></label>
+        <label>Имя<input class="field" id="name" placeholder="Иван Петров" /></label>
+        <label>Username<input class="field" id="user" placeholder="ivan.petrov" /></label>
+        <label>Почта<input class="field" id="email" type="email" placeholder="ivan@example.com" /></label>
+        <button class="btn btn-solid" type="submit">Показать ход</button>
+        <pre class="log" id="log"></pre>
+        <div class="grade" id="demoGrade"></div>
+      </form>
     </div>
-    <form id="demoForm" class="panel" style="padding:1.5rem;display:grid;gap:0.75rem;max-width:520px;">
-      <label style="font-size:0.8rem;font-weight:600;">Основание (мин. 8 символов)<br>
-        <input id="demoAuth" required minlength="8" placeholder="Иванов И., самопроверка" style="width:100%;height:40px;margin-top:0.3rem;padding:0 0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-2);color:var(--text);" />
-      </label>
-      <label style="font-size:0.8rem;font-weight:600;">Username<br>
-        <input id="demoUser" placeholder="ivan.petrov" style="width:100%;height:40px;margin-top:0.3rem;padding:0 0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-2);color:var(--text);" />
-      </label>
-      <label style="font-size:0.8rem;font-weight:600;">Email<br>
-        <input id="demoEmail" type="email" placeholder="ivan@example.com" style="width:100%;height:40px;margin-top:0.3rem;padding:0 0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-2);color:var(--text);" />
-      </label>
-      <label style="font-size:0.8rem;font-weight:600;">Имя<br>
-        <input id="demoName" placeholder="Иван Петров" style="width:100%;height:40px;margin-top:0.3rem;padding:0 0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-2);color:var(--text);" />
-      </label>
-      <button type="submit" class="btn btn-primary" id="demoRun" style="justify-self:start;">Запустить</button>
-      <pre id="demoLog" style="background:var(--bg-2);padding:1rem;border-radius:8px;font-family:var(--mono);font-size:0.75rem;min-height:120px;white-space:pre-wrap;color:var(--muted);"></pre>
-      <div id="demoFindings"></div>
-    </form>
   </section>
 
-  <section id="ethics">
-    <div class="section-header">
-      <h2>Этика</h2>
-    </div>
-    <div class="panel" style="padding:1.5rem;color:var(--muted);">
-      <p>Только с согласия владельца данных. Только открытые источники. Совпадение ника не доказывает принадлежность аккаунта — нужна ручная проверка. Запрещено использование для преследования или скрытого сбора.</p>
+  <section class="section" id="ethics">
+    <div class="wrap">
+      <p class="kicker">05 · Граница</p>
+      <h2>Только своё и только вслух</h2>
+      <div class="steps">
+        <article class="step glass"><span class="num">01</span><p>Чужой след смотрят с согласия владельца.</p></article>
+        <article class="step glass"><span class="num">02</span><p>Совпадение ника не доказывает, что страница его.</p></article>
+        <article class="step glass"><span class="num">03</span><p>Только открытые источники. Никакого обхода защит.</p></article>
+        <article class="step glass"><span class="num">04</span><p>Файлы живут в браузере. Очистка стирает индекс.</p></article>
+      </div>
     </div>
   </section>
 </main>
-
-<footer style="border-top:1px solid var(--border);padding:2rem 1.25rem;text-align:center;color:var(--muted);font-size:0.8rem;">
-  Faktasin · Open Source · Локально в браузере
+<footer class="footer wrap">
+  <p class="display">Faktasin</p>
+  <p>файлы не уходят на сервер</p>
+  <p style="margin-top:18px"><a href="https://github.com/faktasin-gif/faktasin">github.com/faktasin-gif/faktasin</a></p>
 </footer>
-
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script>
-/* Minimal functional core — search + demo */
-(function(){
-  const $ = s => document.querySelector(s);
-  const $$ = s => [...document.querySelectorAll(s)];
-  const note = t => {
-    const d = document.createElement('div');
-    d.textContent = t;
-    d.style.cssText = 'position:fixed;bottom:16px;left:16px;right:16px;z-index:99;padding:12px 16px;border-radius:12px;background:#111;color:#eee;border:1px solid #333;text-align:center;';
-    document.body.appendChild(d);
-    setTimeout(() => d.remove(), 2800);
-  };
-
-  // Nav
-  $('#burger').onclick = () => $('#navLinks').classList.toggle('open');
-  $$('#navLinks a').forEach(a => a.onclick = () => $('#navLinks').classList.remove('open'));
-
-  // Progress
-  addEventListener('scroll', () => {
-    const h = document.documentElement;
-    $('#progressBar').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
-  }, { passive: true });
-
-  // Search
-  let files = [];
-  const MAX_SIZE = 15 * 1024 * 1024;
-  const MAX_FILES = 60;
-  const patterns = {
-    email: /[\w.+-]+@[\w-]+\.[\w.-]+/gi,
-    ip: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
-    location: /(?:г\.?\s*|город\s*|адрес\s*)[А-Яа-яЁёA-Za-z-]{2,30}|\b(?:Москва|Санкт-Петербург|Новосибирск|Екатеринбург|Казань)\b/gi,
-    phone: /(?:\+?7|8)[\s-(]?\d{3}[\s)-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/g
-  };
-
-  function renderFiles() {
-    const el = $('#fileList');
-    if (!files.length) {
-      el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:1rem;text-align:center;">Файлы не загружены</div>';
-    } else {
-      el.innerHTML = files.map((f,i) =>
-        `<div style="display:flex;justify-content:space-between;padding:0.4rem 0.6rem;border:1px solid var(--border);border-radius:8px;margin-bottom:0.35rem;font-size:0.78rem;font-family:var(--mono);">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name}</span>
-          <button data-i="${i}" style="background:none;border:0;color:var(--muted);cursor:pointer;">×</button>
-        </div>`
-      ).join('');
-      $$('#fileList button').forEach(b => b.onclick = () => {
-        files.splice(+b.dataset.i, 1);
-        renderFiles();
-        runSearch();
-      });
-    }
-    $('#statFiles').textContent = files.length;
-    $('#statLines').textContent = files.reduce((n,f) => n + f.text.split('\n').length, 0).toLocaleString('ru');
-  }
-
-  function addFiles(list) {
-    for (const f of list) {
-      if (files.length >= MAX_FILES) { note('Лимит файлов'); break; }
-      if (f.size > MAX_SIZE) continue;
-      if (files.some(x => x.name === f.name && x.size === f.size)) continue;
-      const r = new FileReader();
-      r.onload = () => {
-        files.push({ name: f.name, size: f.size, text: String(r.result) });
-        renderFiles();
-        runSearch();
-      };
-      r.readAsText(f);
-    }
-  }
-
-  $('#fileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
-  const dz = $('#dropzone');
-  dz.ondragover = e => { e.preventDefault(); };
-  dz.ondrop = e => { e.preventDefault(); addFiles(e.dataTransfer.files); };
-
-  let activePattern = null;
-  $$('.chip-btn').forEach(b => b.onclick = () => {
-    $$('.chip-btn').forEach(x => x.style.background = 'transparent');
-    if (activePattern === b.dataset.pattern) { activePattern = null; }
-    else { activePattern = b.dataset.pattern; b.style.background = 'rgba(255,255,255,0.08)'; }
-    runSearch();
-  });
-
-  let timer;
-  $('#searchInput').oninput = () => { clearTimeout(timer); timer = setTimeout(runSearch, 140); };
-  $('#clearSearch').onclick = () => { $('#searchInput').value = ''; runSearch(); };
-
-  function runSearch() {
-    const q = $('#searchInput').value.trim();
-    const results = $('#searchResults');
-    if (!files.length) { results.textContent = 'Загрузите файлы.'; return; }
-    if (!q && !activePattern) { results.textContent = 'Введите запрос или выберите критерий.'; return; }
-
-    let rx;
-    try {
-      if (activePattern) rx = new RegExp(patterns[activePattern].source, patterns[activePattern].flags);
-      else rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-    } catch { results.textContent = 'Ошибка в выражении.'; return; }
-
-    let html = '', total = 0;
-    for (const f of files) {
-      const matches = [...f.text.matchAll(rx)];
-      if (!matches.length) continue;
-      total += matches.length;
-      html += `<div style="margin-bottom:1rem;"><div style="font-weight:600;font-size:0.85rem;">${f.name} · ${matches.length}</div>`;
-      matches.slice(0, 6).forEach(m => {
-        const s = Math.max(0, m.index - 40), e = Math.min(f.text.length, m.index + m[0].length + 40);
-        const pre = f.text.slice(s, m.index).replace(/</g,'<');
-        const mid = m[0].replace(/</g,'<');
-        const post = f.text.slice(m.index + m[0].length, e).replace(/</g,'<');
-        html += `<div style="font-family:var(--mono);font-size:0.72rem;background:var(--bg-2);padding:0.4rem 0.6rem;border-radius:6px;margin:0.25rem 0;">…${pre}<mark style="background:rgba(255,255,255,0.2);padding:0 2px;">${mid}</mark>${post}…</div>`;
-      });
-      html += '</div>';
-    }
-    results.innerHTML = total ? html : 'Совпадений нет.';
-    $('#statMatches').textContent = total;
-  }
-
-  // Demo
-  const SITES = ['GitHub','GitLab','Habr','Dev.to','Medium','Steam','Reddit','Keybase','CodePen'];
-  const TR = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
-  const translit = s => [...s.toLowerCase()].map(c => TR[c] || c).join('').replace(/[^a-z0-9]/g,'');
-  const hash = s => { let h=0; for(let i=0;i<s.length;i++) h=(Math.imul(31,h)+s.charCodeAt(i))|0; return Math.abs(h); };
-
-  $('#demoForm').onsubmit = async e => {
-    e.preventDefault();
-    const auth = $('#demoAuth').value.trim();
-    const user = $('#demoUser').value.trim();
-    const email = $('#demoEmail').value.trim();
-    const name = $('#demoName').value.trim();
-    const log = $('#demoLog');
-    const findings = $('#demoFindings');
-    if (auth.length < 8) { log.textContent = 'Ошибка: основание минимум 8 символов'; return; }
-    if (!user && !email && !name) { log.textContent = 'Укажите username, email или имя'; return; }
-
-    log.textContent = '[auth] основание принято\n';
-    await new Promise(r => setTimeout(r, 300));
-    const cands = [];
-    if (user) cands.push(user);
-    if (name) {
-      const p = name.trim().split(/\s+/).map(translit).filter(Boolean);
-      if (p.length > 1) cands.push(p[0]+p.at(-1), p[0]+'.'+p.at(-1));
-    }
-    if (email) cands.push(email.split('@')[0]);
-    log.textContent += '[input] кандидаты: ' + [...new Set(cands)].join(', ') + '\n';
-    await new Promise(r => setTimeout(r, 400));
-
-    const bad = SITES.slice(0, 1 + hash(auth)%2);
-    log.textContent += '[calib] исключены: ' + bad.join(', ') + '\n';
-    const good = SITES.filter(s => !bad.includes(s));
-    await new Promise(r => setTimeout(r, 300));
-
-    let points = 0;
-    const items = [];
-    for (const c of [...new Set(cands)].slice(0,3)) {
-      const found = hash(c+auth) % 5;
-      if (found) {
-        const sites = good.slice(0, found);
-        log.textContent += `[probe] ${c} найден на ${found} сайтах\n`;
-        items.push(`Ник «${c}»: ${sites.join(', ')}`);
-        points += found >= 3 ? 4 : 1;
-      } else {
-        log.textContent += `[probe] ${c}: совпадений нет\n`;
-      }
-    }
-    const grade = points > 8 ? 'C' : points > 3 ? 'B' : 'A';
-    log.textContent += `[score] баллов: ${points} → ${grade}\n[report] готово\n`;
-    findings.innerHTML = `<div style="margin-top:0.75rem;font-weight:600;">Оценка ${grade}</div>` +
-      items.map(t => `<div style="margin-top:0.4rem;font-size:0.85rem;color:var(--muted);">${t}</div>`).join('');
-  };
-
-  renderFiles();
-})();
-</script>
+<script type="module" src="./js/atelier.js"></script>
 </body>
 </html>
